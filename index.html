@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a80f0'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<title>EasyTier 配置文件生成器 · 离线版</title>
+<style>
+/* ===== Reset & Theme Variables ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:            #eef1f8;
+  --surface:       #ffffff;
+  --surface2:      #f5f7fb;
+  --surface3:      #eef1f8;
+  --border:        #dde2ed;
+  --border-focus:  #4a80f0;
+  --text:          #1c2033;
+  --text-muted:    #6b7591;
+  --text-label:    #334155;
+  --accent:        #4a80f0;
+  --accent2:       #6366f1;
+  --accent-glow:   rgba(74,128,240,0.15);
+  --success:       #10b981;
+  --danger:        #ef4444;
+  --warn:          #f59e0b;
+  --tag-bg:        #dbeafe;
+  --tag-text:      #1d4ed8;
+  --opt-tag-bg:    #f0fdf4;
+  --opt-tag-text:  #15803d;
+  --mono:          'JetBrains Mono','Fira Code','Cascadia Code','Consolas',monospace;
+  --sans:          'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  --r:             10px;
+  --r-sm:          6px;
+  --sh:            0 2px 10px rgba(0,0,0,0.07);
+  --sh-lg:         0 6px 28px rgba(0,0,0,0.11);
+  --hdr:           54px;
+  --left-w:        680px;
+  --ease:          cubic-bezier(.4,0,.2,1);
+  --code-comment:  #6e7d9a;
+  color-scheme:     light;
+}
+
+/* 深色变量：系统为深色且未手动选浅色时生效 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:          #0d1017;
+    --surface:     #161b27;
+    --surface2:    #101420;
+    --surface3:    #0d1017;
+    --border:      #252d42;
+    --text:        #dde3f5;
+    --text-muted:  #7882a4;
+    --text-label:  #b8c2de;
+    --tag-bg:      #1e2f5c;
+    --tag-text:    #93b4ff;
+    --opt-tag-bg:  #0f2b1e;
+    --opt-tag-text:#4ade80;
+    --sh:          0 2px 10px rgba(0,0,0,0.35);
+    --sh-lg:       0 6px 28px rgba(0,0,0,0.5);
+    --accent-glow: rgba(74,128,240,0.2);
+    --code-comment:#52607d;
+    color-scheme: dark;
+  }
+}
+/* 手动选择深色 */
+:root[data-theme="dark"] {
+    --bg:          #0d1017;
+    --surface:     #161b27;
+    --surface2:    #101420;
+    --surface3:    #0d1017;
+    --border:      #252d42;
+    --text:        #dde3f5;
+    --text-muted:  #7882a4;
+    --text-label:  #b8c2de;
+    --tag-bg:      #1e2f5c;
+    --tag-text:    #93b4ff;
+    --opt-tag-bg:  #0f2b1e;
+    --opt-tag-text:#4ade80;
+    --sh:          0 2px 10px rgba(0,0,0,0.35);
+    --sh-lg:       0 6px 28px rgba(0,0,0,0.5);
+    --accent-glow: rgba(74,128,240,0.2);
+    --code-comment:#52607d;
+    color-scheme: dark;
+}
+
+
+html { font-size: 16px; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ===== Header ===== */
+.hdr {
+  position: sticky; top: 0; z-index: 200;
+  height: var(--hdr);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 16px;
+  box-shadow: var(--sh);
+}
+.hdr-logo {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 700; font-size: 1rem; color: var(--accent);
+  letter-spacing: -.3px;
+}
+.hdr-logo svg { width:30px;height:30px;flex-shrink:0; }
+.ver-badge {
+  font-size:0.7rem; background:var(--accent); color:#fff;
+  padding:2px 6px; border-radius:99px; font-weight:700;
+}
+.hdr-sep { flex:1; }
+.theme-dot { display:none; }
+/* 主题切换：跟随系统 / 浅色 / 深色 */
+.theme-switch {
+  display:none; gap:2px; padding:2px;
+  border:1px solid var(--border); border-radius:99px; background:var(--surface2);
+}
+@media(min-width:520px){ .theme-switch { display:flex; } }
+.theme-switch button {
+  border:0; background:transparent; color:var(--text-muted);
+  font-family:var(--sans); font-size:0.8rem; font-weight:600; line-height:1.35;
+  padding:3px 10px; border-radius:99px; cursor:pointer; white-space:nowrap;
+  transition: background .18s var(--ease), color .18s var(--ease);
+  touch-action:manipulation;
+}
+.theme-switch button:hover { color:var(--accent); }
+.theme-switch button.on { background:var(--accent); color:#fff; }
+
+/* ===== Layout ===== */
+.layout {
+  display: flex;
+  height: calc(100vh - var(--hdr));
+}
+
+/* LEFT: Form */
+.pane-left {
+  width: var(--left-w);
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 14px 14px 24px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+
+/* RIGHT: Editor */
+.pane-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface2);
+}
+
+/* Mobile */
+@media(max-width:860px){
+  .layout { flex-direction: column; height: auto; }
+  .pane-left { width:100%; max-width:100%; border-right:none; border-bottom:1px solid var(--border); overflow:visible; }
+  .pane-right { min-height: 420px; flex:1 0 420px; }
+}
+
+/* ===== Section Cards ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: var(--sh);
+  transition: box-shadow .2s var(--ease);
+}
+.card:hover { box-shadow: 0 4px 20px rgba(74,128,240,0.1); }
+
+.card-hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer; user-select: none;
+  background: linear-gradient(90deg, var(--surface) 60%, var(--surface2));
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.card-hdr:hover { background: var(--surface2); }
+.card-icon { font-size:0.97rem; }
+.card-title { font-weight:600; font-size:0.85rem; color:var(--text-label); flex:1; }
+.caret {
+  font-size:0.74rem; color:var(--text-muted);
+  transition: transform .2s var(--ease);
+  transform: rotate(0deg);
+}
+.card.closed .caret { transform: rotate(-90deg); }
+.card-body {
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px;
+  animation: slideIn .18s var(--ease);
+}
+.card.closed .card-body { display: none; }
+
+/* ===== Fields ===== */
+.field { display:flex; flex-direction:column; gap:3px; }
+.fl { display:flex; align-items:center; gap:5px; font-size:0.79rem; font-weight:600; color:var(--text-label); }
+.req { color:var(--danger); font-size:0.74rem; }
+.hint { font-size:0.74rem; color:var(--text-muted); line-height:1.45; }
+.tip {
+  font-size:0.74rem; background:var(--surface2);
+  padding:6px 9px; border-radius:var(--r-sm);
+  border:1px solid var(--border); color:var(--text-muted); line-height:1.45;
+}
+
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media(max-width:400px){ .row2 { grid-template-columns:1fr; } }
+
+input[type=text], input[type=number], input[type=password], select {
+  width:100%; padding:7px 10px;
+  background:var(--surface2); border:1.5px solid var(--border);
+  border-radius:var(--r-sm); color:var(--text);
+  font-size:0.83rem; font-family:inherit;
+  outline:none; appearance:none; -webkit-appearance:none;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s;
+  touch-action: manipulation;
+}
+input:focus, select:focus {
+  border-color:var(--border-focus); background:var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%236b7591' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 9px center; padding-right:28px;
+}
+
+/* Toggle */
+.tog-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.tog-info { flex:1; }
+.tog-info .tit { font-size:0.83rem; color:var(--text-label); }
+.sw { position:relative; width:40px; height:22px; flex-shrink:0; }
+.sw input { opacity:0; width:0; height:0; }
+.track {
+  position:absolute; inset:0; background:var(--border);
+  border-radius:99px; cursor:pointer;
+  transition: background .18s var(--ease);
+}
+.track::after {
+  content:''; position:absolute; left:3px; top:3px;
+  width:16px; height:16px; background:#fff; border-radius:50%;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+  transition: transform .18s var(--ease);
+}
+.sw input:checked + .track { background:var(--accent); }
+.sw input:checked + .track::after { transform:translateX(18px); }
+
+/* Tags */
+.tag { display:inline-flex; align-items:center; font-size:0.7rem; font-weight:700; padding:1px 5px; border-radius:4px; }
+.tag.req-t { background:var(--tag-bg); color:var(--tag-text); }
+.tag.opt-t { background:var(--opt-tag-bg); color:var(--opt-tag-text); }
+
+/* Multi-list */
+.mlist { display:flex; flex-direction:column; gap:5px; }
+.mitem {
+  display:flex; gap:5px; align-items:center;
+  animation: fadeIn .16s var(--ease);
+}
+.mitem input { flex:1; }
+.mitem.net2 { display:grid; grid-template-columns:1fr 1.2fr auto; }
+
+.ibtn {
+  width:28px; height:28px; flex-shrink:0;
+  border:1.5px solid var(--border); border-radius:var(--r-sm);
+  background:var(--surface); color:var(--text-muted);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:0.83rem; transition: all .15s var(--ease);
+  touch-action:manipulation; line-height:1;
+}
+.ibtn:hover { border-color:var(--accent); color:var(--accent); }
+.ibtn.del:hover { border-color:var(--danger); color:var(--danger); }
+
+.madd {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:0.77rem; font-weight:600; color:var(--accent);
+  cursor:pointer; padding:3px 0;
+  background:none; border:none;
+  transition: color .15s; touch-action:manipulation;
+}
+.madd:hover { color:#2563eb; }
+.madd:disabled { color:var(--text-muted); cursor:not-allowed; opacity:.6; }
+.madd:disabled:hover { color:var(--text-muted); }
+.addnote { font-weight:500; font-size:0.72rem; }
+
+.nbadge {
+  font-size:0.68rem; background:var(--accent); color:#fff;
+  padding:1px 5px; border-radius:99px; margin-left:auto;
+}
+
+/* ===== RIGHT PANE ===== */
+.rbar {
+  display:flex; align-items:center; gap:8px;
+  padding:10px 14px;
+  background:var(--surface); border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.rtitle { font-size:0.85rem; font-weight:600; color:var(--text-label); flex:1; }
+.rmode {
+  display:flex; gap:1px;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:2px;
+}
+.rmode-btn {
+  padding:4px 10px; border-radius:4px; font-size:0.75rem; font-weight:600;
+  cursor:pointer; border:none; background:transparent; color:var(--text-muted);
+  transition: all .15s; touch-action:manipulation;
+}
+.rmode-btn.active {
+  background:var(--accent); color:#fff;
+  box-shadow:0 1px 4px rgba(74,128,240,.3);
+}
+.ractions { display:flex; gap:5px; }
+.rbtn {
+  display:flex; align-items:center; gap:4px;
+  padding:5px 10px; border:1.5px solid var(--border); border-radius:var(--r-sm);
+  background:var(--surface); color:var(--text-label);
+  font-size:0.76rem; font-weight:600; cursor:pointer; white-space:nowrap;
+  transition: all .15s; touch-action:manipulation;
+}
+.rbtn:hover { border-color:var(--accent); color:var(--accent); }
+.rbtn.pri { background:var(--accent); border-color:var(--accent); color:#fff; }
+.rbtn.pri:hover { background:#2563eb; border-color:#2563eb; }
+
+@media(max-width:480px){
+  .rbtn span { display:none; }
+  .rmode-btn { padding:4px 7px; }
+}
+
+/* Editor textarea (edit mode) */
+.editor-wrap {
+  flex:1; position:relative; min-height:0;
+  display:flex; flex-direction:column;
+}
+.edit-ta {
+  flex:1; width:100%; padding:14px 16px;
+  font-family:var(--mono); font-size:0.79rem; line-height:1.75;
+  background:var(--surface2); color:var(--text);
+  border:none; outline:none; resize:none;
+  overflow-y:auto; tab-size:2;
+  transition: background .18s;
+  touch-action: manipulation;
+}
+.edit-ta::placeholder { color:var(--text-muted); }
+.edit-ta:focus { background:var(--surface); }
+
+/* Preview div (preview mode) */
+.preview-wrap {
+  flex:1; overflow:auto; padding:14px 16px;
+}
+.preview-code {
+  font-family:var(--mono); font-size:0.79rem; line-height:1.75;
+  white-space:pre; word-break:break-all; min-height:100%;
+}
+/* Syntax */
+.c  { color:var(--code-comment); } /* comment */
+.k  { color:#4a80f0; } /* key */
+.vs { color:#10b981; } /* string val */
+.vn { color:#f59e0b; } /* number val */
+.vb { color:#e879f9; } /* bool val */
+.va { color:#94a3b8; } /* array val */
+.sec{ color:#a78bfa; font-weight:700; } /* [section] */
+.eq { color:var(--text-muted); }
+
+/* sync indicator */
+.sync-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:var(--success); flex-shrink:0;
+  transition: background .3s;
+}
+.sync-dot.dirty { background:var(--warn); animation:pulse .6s infinite alternate; }
+
+/* ===== Toast ===== */
+.toasts {
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  z-index:9999; display:flex; flex-direction:column-reverse; gap:6px;
+  pointer-events:none;
+}
+.toast {
+  background:var(--text); color:var(--bg);
+  padding:9px 18px; border-radius:99px;
+  font-size:0.81rem; font-weight:600;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  pointer-events:auto; white-space:nowrap;
+  animation:toastIn .22s var(--ease);
+}
+.toast.ok  { background:var(--success); color:#fff; }
+.toast.err { background:var(--danger);  color:#fff; }
+.toast.bye { animation:toastOut .22s var(--ease) forwards; }
+
+/* ===== Animations ===== */
+@keyframes slideIn  { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:none} }
+@keyframes fadeIn   { from{opacity:0} to{opacity:1} }
+@keyframes toastIn  { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+@keyframes toastOut { from{opacity:1;transform:none} to{opacity:0;transform:translateY(12px)} }
+@keyframes pulse    { from{opacity:.5} to{opacity:1} }
+
+/* Scrollbar */
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+<style>
+/* ===== 生成器补充样式（继承 vnt.html 的变量与组件） ===== */
+:root { --left-w: 680px; }
+
+.vstatus {
+  font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:99px;
+  background:var(--surface2); border:1px solid var(--border); color:var(--text-muted);
+  white-space:nowrap;
+}
+.vstatus.ok   { color:var(--success); border-color:var(--success); }
+.vstatus.warn { color:var(--warn);    border-color:var(--warn); }
+.vstatus.err  { color:var(--danger);  border-color:var(--danger); }
+
+/* 顶部状态提示：可点击依次循环定位到下一处需修改的设置项 */
+.vstat {
+  display:flex; align-items:center; gap:7px;
+  padding:2px 6px; border-radius:99px;
+  transition:background .15s var(--ease), box-shadow .15s var(--ease);
+}
+.vstat.clickable { cursor:pointer; }
+.vstat.clickable:hover { background:var(--surface3); }
+.vstat.clickable:hover .vstatus { border-color:var(--accent); }
+.vstat:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.vjump {
+  font-size:0.7rem; font-weight:700; font-family:var(--mono); line-height:1.2;
+  color:var(--accent); background:var(--surface2); border:1px solid var(--border);
+  padding:3px 8px; border-radius:99px; cursor:pointer;
+  transition:all .15s var(--ease);
+}
+.vjump:hover { color:#fff; background:var(--accent); border-color:var(--accent); }
+/* 循环定位时标记当前所处的校验条目 */
+.chk-item.cur { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+
+input.bad, select.bad, textarea.bad { border-color:var(--danger) !important; }
+input.warnv, select.warnv { border-color:var(--warn) !important; }
+.msg { font-size:0.72rem; line-height:1.4; }
+.msg.err  { color:var(--danger); }
+.msg.warn { color:var(--warn); }
+.msg.ok   { color:var(--success); }
+
+.mitem.net3 { display:grid; grid-template-columns:94px 1fr 88px auto; gap:5px; }
+.mitem.net4 { display:grid; grid-template-columns:1fr 1fr 86px auto; gap:5px; }
+
+.preset-row { display:flex; gap:6px; flex-wrap:wrap; }
+.preset-btn {
+  padding:5px 10px; border:1.5px dashed var(--border); border-radius:var(--r-sm);
+  background:transparent; color:var(--text-label); font-size:0.75rem; font-weight:600;
+  cursor:pointer; touch-action:manipulation;
+}
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.preset-btn.active {
+  border-style:solid; border-color:var(--accent); color:var(--accent);
+  background:var(--accent-glow); box-shadow:0 0 0 2px var(--accent-glow);
+}
+.preset-btn.active::after { content:" ✓"; font-weight:700; }
+.preset-btn.clear-btn.active {
+  border-color:var(--warn); color:var(--warn); background:rgba(245,158,11,.13);
+  box-shadow:0 0 0 2px rgba(245,158,11,.13);
+}
+.field.wl-off input[type="text"] { opacity:.55; }
+input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
+
+.sw-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.sw-row .tit { font-size:0.82rem; color:var(--text-label); font-weight:600; }
+.sw-row .sub { font-size:0.72rem; color:var(--text-muted); line-height:1.4; margin-top:1px; }
+.sw-block { display:flex; flex-direction:column; gap:9px; }
+
+.chk-list { display:flex; flex-direction:column; gap:7px; }
+.chk-item {
+  display:flex; gap:9px; align-items:flex-start;
+  font-size:0.78rem; line-height:1.55;
+  padding:8px 11px; border-radius:var(--r-sm);
+  border:1px solid var(--border); background:var(--surface);
+}
+.chk-item .sev { flex-shrink:0; font-weight:700; }
+.chk-item.err  .sev { color:var(--danger); }
+.chk-item.warn .sev { color:var(--warn); }
+.chk-item.ok   .sev { color:var(--success); }
+.chk-item.info .sev { color:var(--text-muted); }
+.chk-item .where { color:var(--text-muted); font-family:var(--mono); font-size:0.73rem; }
+.chk-item .body { flex:1; min-width:0; }
+.chk-item.jumpable {
+  cursor:pointer;
+  transition:border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.chk-item.jumpable:hover { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+.chk-item.jumpable:hover .sev { color:var(--accent); }
+.jump-hint {
+  flex-shrink:0; align-self:center; white-space:nowrap;
+  font-size:0.7rem; font-weight:700; font-family:var(--mono);
+  color:var(--text-muted); border:1px solid var(--border);
+  padding:2px 6px; border-radius:99px;
+  transition:all .15s var(--ease);
+}
+.chk-item.jumpable:hover .jump-hint {
+  color:#fff; background:var(--accent); border-color:var(--accent);
+}
+@keyframes flashRing {
+  0%   { box-shadow:0 0 0 0 rgba(74,128,240,.55); }
+  70%  { box-shadow:0 0 0 9px rgba(74,128,240,0); }
+  100% { box-shadow:0 0 0 0 rgba(74,128,240,0); }
+}
+.flash { animation:flashRing .9s var(--ease) 2; }
+@keyframes flashSoft {
+  0%,100% { background:transparent; }
+  40%     { background:var(--accent-glow); }
+}
+.flash-soft { animation:flashSoft 1.1s var(--ease) 2; border-radius:var(--r-sm); }
+
+.tag.hi { background:var(--accent); color:#fff; }
+.hint code, .sub code { font-family:var(--mono); font-size:0.73rem;
+  background:var(--surface2); padding:0 3px; border-radius:3px; }
+
+.mini-btn {
+  font-size:0.74rem; font-weight:600; color:var(--accent); background:none;
+  border:none; cursor:pointer; padding:0; touch-action:manipulation;
+}
+.mini-btn:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="hdr-logo">
+    EasyTier 配置文件生成器
+    <span class="ver-badge">离线可用 · v2.6 / v2.7</span>
+  </div>
+  <div class="hdr-sep"></div>
+  <div class="vstat" id="vStat" role="button" tabindex="0" aria-label="配置校验状态，可点击定位到需修改处" title="配置校验状态">
+    <span class="sync-dot" id="syncDot"></span>
+    <span class="vstatus" id="vChip">校验中…</span>
+    <button class="vjump" type="button" id="vJump" hidden title="点击跳转到下一处需要修改的设置项，可反复点击依次循环">定位 →</button>
+  </div>
+  <div class="theme-switch" id="themeSwitch" role="group" aria-label="主题模式">
+    <button type="button" data-thm="auto" onclick="setTheme('auto')">跟随</button>
+    <button type="button" data-thm="light" onclick="setTheme('light')">浅色</button>
+    <button type="button" data-thm="dark" onclick="setTheme('dark')">深色</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ================= LEFT : FORM ================= -->
+  <aside class="pane-left" id="paneLeft">
+
+    <!-- 预设 -->
+    <div class="card" id="cPreset">
+      <div class="card-hdr" onclick="toggleCard('cPreset')">
+        <span class="card-icon">⚡</span>
+        <span class="card-title">快速预设</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="preset-row">
+          <button class="preset-btn" type="button" data-preset="relay" onclick="applyPreset('relay')">公网中继服务器</button>
+          <button class="preset-btn" type="button" data-preset="private" onclick="applyPreset('private')">私有模式（仅本网络）</button>
+          <button class="preset-btn" type="button" data-preset="client" onclick="applyPreset('client')">客户端模式（加入网络）</button>
+          <button class="preset-btn" type="button" data-preset="forward" onclick="applyPreset('forward')">纯转发（无 TUN）</button>
+          <button class="preset-btn clear-btn" type="button" data-preset="clear" onclick="applyPreset('clear')">清空重填</button>
+        </div>
+        <span class="hint">预设只填入一组常见值，套用后仍可逐项修改；当前选中的预设会保持高亮（带 ✓），方便随时对照起点。</span>
+      </div>
+    </div>
+
+    <!-- 实例与身份 -->
+    <div class="card" id="cInst">
+      <div class="card-hdr" onclick="toggleCard('cInst')">
+        <span class="card-icon">🏷️</span>
+        <span class="card-title">实例与节点信息</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="fl">实例名 instance_name <span class="tag req-t">必填</span></label>
+          <input type="text" id="f_instance_name" value="default" placeholder="default" oninput="formToConfig()">
+          <span class="msg" id="m_f_instance_name"></span>
+          <span class="hint">同时用作配置文件与 systemd 服务实例名，官方一键脚本里对应 <code>/opt/easytier/config/&lt;实例名&gt;.conf</code> 与 <code>easytier@&lt;实例名&gt;</code>。</span>
+        </div>
+        <div class="field">
+          <label class="fl">实例 ID instance_id <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_instance_id" placeholder="留空则由程序自动生成 UUID" oninput="formToConfig()">
+          <span class="msg" id="m_f_instance_id"></span>
+          <span class="hint">节点重启后身份不变靠它；同一虚拟网内每个节点必须唯一。</span>
+        </div>
+        <div class="field">
+          <label class="fl">主机名 hostname <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_hostname" placeholder="cloud-relay" oninput="formToConfig()">
+          <span class="hint">仅用于展示与 Magic DNS（<code>&lt;hostname&gt;.et.net</code>），可留空。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 网络身份 -->
+    <div class="card" id="cNetIdent">
+      <div class="card-hdr" onclick="toggleCard('cNetIdent')">
+        <span class="card-icon">🔑</span>
+        <span class="card-title">网络身份（组网凭据）</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="fl">网络名称 network_name <span class="tag req-t">必填</span></label>
+          <input type="text" id="f_network_name" placeholder="mynet" oninput="formToConfig()">
+          <span class="msg" id="m_f_network_name"></span>
+          <span class="hint">同一虚拟网内所有节点必须完全一致，不能含空格。</span>
+        </div>
+        <div class="field">
+          <label class="fl">网络密钥 network_secret <span class="tag req-t">必填</span></label>
+          <input type="text" id="f_network_secret" placeholder="建议 12 位以上随机字符" oninput="formToConfig()">
+          <span class="msg" id="m_f_network_secret"></span>
+          <div class="preset-row" style="margin-top:2px">
+            <button class="preset-btn" type="button" onclick="genSecret()">生成随机密钥</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 虚拟 IP -->
+    <div class="card" id="cIp">
+      <div class="card-hdr" onclick="toggleCard('cIp')">
+        <span class="card-icon">🧩</span>
+        <span class="card-title">虚拟 IP 分配</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-row">
+          <div><div class="tit">自动分配 IP（dhcp）</div><div class="sub">由网内节点自动分配，默认从 10.0.0.1 开始</div></div>
+          <label class="sw"><input type="checkbox" id="f_dhcp" checked onchange="formToConfig()"><span class="track"></span></label>
+        </div>
+        <div class="field">
+          <label class="fl">本机虚拟 IPv4（ipv4） <span class="tag opt-t">dhcp 关闭时填</span></label>
+          <input type="text" id="f_ipv4" placeholder="10.144.144.1/24" oninput="formToConfig()">
+          <span class="msg" id="m_f_ipv4"></span>
+          <span class="hint">可以是 <code>10.144.144.1</code> 或带前缀的 <code>10.144.144.1/24</code>；中继节点建议固定 IP。</span>
+        </div>
+        <div class="field">
+          <label class="fl">本机虚拟 IPv6（ipv6） <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_ipv6" placeholder="fd00::1/64" oninput="formToConfig()">
+          <span class="msg" id="m_f_ipv6"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TUN 与传输 -->
+    <div class="card" id="cTun">
+      <div class="card-hdr" onclick="toggleCard('cTun')">
+        <span class="card-icon">🛠️</span>
+        <span class="card-title">TUN 网卡与传输参数</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="row2">
+          <div class="field">
+            <label class="fl">网卡名 dev_name <span class="tag opt-t">可选</span></label>
+            <input type="text" id="f_dev_name" placeholder="easytier" oninput="formToConfig()">
+            <span class="hint">建议显式指定，便于防火墙/路由识别。</span>
+          </div>
+          <div class="field">
+            <label class="fl">MTU <span class="tag opt-t">可选</span></label>
+            <input type="number" id="f_mtu" placeholder="1360" oninput="formToConfig()">
+            <span class="msg" id="m_f_mtu"></span>
+            <span class="hint">官方默认：不加密 1380、加密 1360。</span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">默认传输协议 default_protocol <span class="tag opt-t">可选</span></label>
+          <select id="f_default_protocol" onchange="formToConfig()">
+            <option value="">跟随程序默认（udp）</option>
+            <option value="tcp">tcp</option>
+            <option value="udp">udp</option>
+            <option value="ws">ws</option>
+            <option value="wss">wss</option>
+            <option value="quic">quic</option>
+          </select>
+          <span class="hint">仅影响未写明协议的地址；常见填 <code>udp</code>。</span>
+        </div>
+        <div class="sw-block">
+          <div class="sw-row">
+            <div><div class="tit">加密传输（enable_encryption）</div><div class="sub">关闭后流量不加密，仅调试用</div></div>
+            <label class="sw"><input type="checkbox" id="f_enc" checked onchange="onEncChange()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">启用 IPv6（enable_ipv6）</div><div class="sub">监听 0.0.0.0 时同时监听 IPv6</div></div>
+            <label class="sw"><input type="checkbox" id="f_enable_ipv6" checked onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">不创建 TUN 网卡（no_tun）</div><div class="sub">仍可用子网代理转发，无需虚拟网卡</div></div>
+            <label class="sw"><input type="checkbox" id="f_no_tun" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">用户态协议栈（use_smoltcp）</div><div class="sub">子网代理免配置防火墙，性能略低</div></div>
+            <label class="sw"><input type="checkbox" id="f_smoltcp" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">系统内核转发（proxy_forward_by_system）</div><div class="sub">用内核转发子网代理包，关闭内置 NAT</div></div>
+            <label class="sw"><input type="checkbox" id="f_proxy_forward" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">多线程（multi_thread）</div><div class="sub">高带宽场景可开启</div></div>
+            <label class="sw"><input type="checkbox" id="f_multi_thread" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">线程数 multi_thread_count <span class="tag opt-t">可选</span></label>
+          <input type="number" id="f_multi_thread_count" placeholder="留空 = 自动" oninput="formToConfig()">
+        </div>
+      </div>
+    </div>
+
+    <!-- 监听器 -->
+    <div class="card" id="cListen">
+      <div class="card-hdr" onclick="toggleCard('cListen')">
+        <span class="card-icon">📡</span>
+        <span class="card-title">监听器 listeners</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="tip">💡 作为公网中继/服务端时至少开放 TCP+UDP 11010；客户端可留空。协议写法：<code>tcp://0.0.0.0:11010</code>、<code>wg://0.0.0.0:11011</code>、<code>ws://0.0.0.0:11011/</code>。</div>
+        <div class="sw-row">
+          <div><div class="tit">不监听任何端口</div><div class="sub">输出 <code>listeners = []</code>，仅主动连出（适合纯客户端）</div></div>
+          <label class="sw"><input type="checkbox" id="f_no_listener" onchange="formToConfig()"><span class="track"></span></label>
+        </div>
+        <div class="mlist" id="lst_listeners"></div>
+        <span class="msg" id="m_lst_listeners"></span>
+        <button class="madd" type="button" id="btn_add_listener" onclick="addListener()">
+          <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          添加监听器<span id="add_listener_note" class="addnote"></span>
+        </button>
+        <span class="hint">同一个协议只能添加一条：新增时按 quic → tcp → udp → ws → wg → wss 的顺序，自动从「尚未添加的协议」里挑一个填进去，下拉列表也只列出还没被占用的协议名（quic 排在下拉最前）；六种协议全部添加后，按钮会置灰不可再点。</span>
+        <span class="hint">端口规则：TCP 与 UDP 端口号互不影响，可共用同一个端口（官方默认 tcp 与 udp 都监听 11010）；但同为 TCP 的 tcp/ws/wss、同为 UDP 的 udp/wg/quic 必须各用不同端口，否则会报「地址已被占用」。省端口的常用搭配：tcp 11010 + udp 11010；ws 11011 + wg 11011；wss 11012 + quic 11012。</span>
+      </div>
+    </div>
+
+    <!-- 对等节点 -->
+    <div class="card" id="cPeer">
+      <div class="card-hdr" onclick="toggleCard('cPeer')">
+        <span class="card-icon">🔀</span>
+        <span class="card-title">对等节点 [[peer]] uri</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="tip">💡 写上要连接的对端地址，可多条。官方公共服务器：<code>tcp://public.easytier.top:11010</code>；自建中继写 <code>tcp://你的公网IP:11010</code>。</div>
+        <div class="mlist" id="lst_peers"></div>
+        <span class="msg" id="m_lst_peers"></span>
+        <button class="madd" type="button" onclick="addPeer('tcp://public.easytier.top:11010')">
+          <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          添加对等节点
+        </button>
+      </div>
+    </div>
+
+    <!-- 子网代理 -->
+    <div class="card" id="cProxy">
+      <div class="card-hdr" onclick="toggleCard('cProxy')">
+        <span class="card-icon">🗺️</span>
+        <span class="card-title">子网代理 [[proxy_network]] cidr</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="tip">💡 把本机所在局域网导出给虚拟网内其他节点，例如 <code>192.168.1.0/24</code>。填多个则可代理多个网段。</div>
+        <div class="mlist" id="lst_proxies"></div>
+        <span class="msg" id="m_lst_proxies"></span>
+        <button class="madd" type="button" onclick="addProxy('192.168.1.0/24')">
+          <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          添加代理网段
+        </button>
+        <span class="hint">示例：192.168.1.0/24、10.0.0.0/8；填 0.0.0.0/0 表示转发全部目的地。</span>
+      </div>
+    </div>
+
+    <!-- 出口节点 -->
+    <div class="card" id="cExit">
+      <div class="card-hdr" onclick="toggleCard('cExit')">
+        <span class="card-icon">🚪</span>
+        <span class="card-title">出口节点</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-row">
+          <div><div class="tit">本节点作为出口节点（enable_exit_node）</div><div class="sub">其他节点可把全部流量从本机出网</div></div>
+          <label class="sw"><input type="checkbox" id="f_enable_exit_node" onchange="formToConfig()"><span class="track"></span></label>
+        </div>
+        <div class="mlist" id="lst_exits"></div>
+        <span class="msg" id="m_lst_exits"></span>
+        <button class="madd" type="button" onclick="addExit('10.144.144.1')">
+          <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          添加出口节点地址
+        </button>
+        <span class="hint">填的是出口节点的虚拟 IPv4，按先后顺序决定优先级。</span>
+      </div>
+    </div>
+
+    <!-- 端口转发 -->
+    <div class="card" id="cFwd">
+      <div class="card-hdr" onclick="toggleCard('cFwd')">
+        <span class="card-icon">↔️</span>
+        <span class="card-title">端口转发 [[port_forward]]</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="tip">💡 把本地端口映射到虚拟网内某节点，例如 <code>0.0.0.0:1234 → 10.144.144.2:2345</code>。</div>
+        <div class="mlist" id="lst_portfw"></div>
+        <span class="msg" id="m_lst_portfw"></span>
+        <button class="madd" type="button" onclick="addPortFwd('0.0.0.0:1234','10.144.144.2:2345','tcp')">
+          <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          添加端口转发
+        </button>
+      </div>
+    </div>
+
+    <!-- VPN 门户 -->
+    <div class="card" id="cPortal">
+      <div class="card-hdr" onclick="toggleCard('cPortal')">
+        <span class="card-icon">🔌</span>
+        <span class="card-title">VPN 门户 [vpn_portal_config]</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="tip">💡 开启后，普通 WireGuard 客户端可通过 <code>wg://</code> 监听直接接入虚拟网，无需安装 EasyTier。</div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">客户端网段 client_cidr</label>
+            <input type="text" id="f_vpn_cidr" placeholder="10.14.14.0/24" oninput="formToConfig()">
+            <span class="msg" id="m_f_vpn_cidr"></span>
+          </div>
+          <div class="field">
+            <label class="fl">WireGuard 监听 wireguard_listen</label>
+            <input type="text" id="f_vpn_wg" placeholder="0.0.0.0:11011" oninput="formToConfig()">
+            <span class="msg" id="m_f_vpn_wg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPC -->
+    <div class="card" id="cRpc">
+      <div class="card-hdr" onclick="toggleCard('cRpc')">
+        <span class="card-icon">🎛️</span>
+        <span class="card-title">管理接口 rpc_portal</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="fl">RPC 监听地址 <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_rpc_portal" value="127.0.0.1:15888" placeholder="127.0.0.1:15888" oninput="formToConfig()">
+          <span class="msg" id="m_f_rpc_portal"></span>
+          <span class="hint">仅本机 <code>easytier-cli</code> 使用，建议固定在回环地址；<code>0.0.0.0:0</code> 表示随机端口。</span>
+        </div>
+        <div class="field">
+          <label class="fl">RPC 白名单 rpc_portal_whitelist <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_rpc_whitelist" value="127.0.0.1,127.0.0.0/8,::1/128" placeholder="127.0.0.1,127.0.0.0/8" oninput="formToConfig()">
+          <span class="msg" id="m_f_rpc_whitelist"></span>
+          <span class="hint">逗号分隔；监听 0.0.0.0 时务必设置，否则任何来源都能调用管理接口。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 代理与加速 -->
+    <div class="card" id="cSpeed">
+      <div class="card-hdr" onclick="toggleCard('cSpeed')">
+        <span class="card-icon">🚀</span>
+        <span class="card-title">内置代理与加速</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="row2">
+          <div class="field">
+            <label class="fl">SOCKS5 监听 <span class="tag opt-t">可选</span></label>
+            <input type="text" id="f_socks5" placeholder="1080" oninput="formToConfig()">
+            <span class="msg" id="m_f_socks5"></span>
+            <span class="hint">填端口或 <code>0.0.0.0:1080</code>；留空关闭。</span>
+          </div>
+          <div class="field">
+            <label class="fl">压缩算法 compression <span class="tag opt-t">可选</span></label>
+            <select id="f_compression" onchange="formToConfig()">
+              <option value="none">none（默认）</option>
+              <option value="zstd">zstd</option>
+            </select>
+          </div>
+        </div>
+        <div class="sw-block">
+          <div class="sw-row">
+            <div><div class="tit">绑定物理网卡（bind_device）</div><div class="sub">避免多出口路由回环问题</div></div>
+            <label class="sw"><input type="checkbox" id="f_bind_device" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">KCP 代理 TCP（enable_kcp_proxy）</div><div class="sub">UDP 丢包网络下提升延迟与吞吐</div></div>
+            <label class="sw"><input type="checkbox" id="f_enable_kcp_proxy" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">拒绝他人 KCP 输入（disable_kcp_input）</div><div class="sub">不允许其他节点用 KCP 代理到本机</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_kcp_input" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用中继 KCP（disable_relay_kcp）</div><div class="sub">中继流量不走 KCP</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_relay_kcp" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">中继外网 KCP（enable_relay_foreign_network_kcp）</div><div class="sub">为外部网络的中继流量启用 KCP</div></div>
+            <label class="sw"><input type="checkbox" id="f_enable_relay_foreign_network_kcp" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">QUIC 代理 TCP（enable_quic_proxy）</div><div class="sub">UDP 丢包网络下提升延迟与吞吐</div></div>
+            <label class="sw"><input type="checkbox" id="f_enable_quic_proxy" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">拒绝他人 QUIC 输入（disable_quic_input）</div><div class="sub">不允许其他节点用 QUIC 代理到本机</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_quic_input" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">QUIC 监听端口 <span class="tag opt-t">可选</span></label>
+            <input type="number" id="f_quic_listen_port" placeholder="留空/0 = 随机" oninput="formToConfig()">
+            <span class="hint">默认 0（随机端口）。</span>
+          </div>
+          <div class="field">
+            <label class="fl">UDP 端口白名单 <span class="tag opt-t">可选</span></label>
+            <input type="text" id="f_udp_whitelist" placeholder="11010,11011" oninput="formToConfig()">
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">TCP 端口白名单 <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_tcp_whitelist" placeholder="11010,11012" oninput="formToConfig()">
+          <span class="hint">逗号分隔的端口或区间；限制可访问的本地端口。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- P2P -->
+    <div class="card" id="cP2p">
+      <div class="card-hdr" onclick="toggleCard('cP2p')">
+        <span class="card-icon">🕳️</span>
+        <span class="card-title">P2P、打洞与中继策略</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-block">
+          <div class="sw-row">
+            <div><div class="tit">优先低延迟线路（latency_first）</div><div class="sub">高带宽与低延迟冲突时优先低延迟</div></div>
+            <label class="sw"><input type="checkbox" id="f_latency_first" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用 P2P（disable_p2p）</div><div class="sub">只用指定对等节点转发</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_p2p" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">只与已 P2P 节点通信（p2p_only）</div><div class="sub">不再走中继转发</div></div>
+            <label class="sw"><input type="checkbox" id="f_p2p_only" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">需 P2P 才建连（need_p2p）</div><div class="sub">只与同样开启该项的节点打洞</div></div>
+            <label class="sw"><input type="checkbox" id="f_need_p2p" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">退出自动打洞（lazy_p2p）</div><div class="sub">不主动向普通节点发起 P2P，中继流量不受影响</div></div>
+            <label class="sw"><input type="checkbox" id="f_lazy_p2p" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用 UDP 打洞</div><div class="sub">企业防火墙完全阻断 UDP 时使用</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_udp_hole" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用 TCP 打洞</div><div class="sub">TCP 打洞在本网络不稳定时使用</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_tcp_hole" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用对称型 NAT 打洞</div><div class="sub">对称 NAT 之间改走中继</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_sym_hole" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">转发所有对端 RPC（relay_all_peer_rpc）</div><div class="sub">中继节点只帮助其他节点建立 P2P 链接</div></div>
+            <label class="sw"><input type="checkbox" id="f_relay_all_peer_rpc" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">私有模式（private_mode）</div><div class="sub">拒绝网络名/密钥不同的节点握手与中继</div></div>
+            <label class="sw"><input type="checkbox" id="f_private_mode" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">禁用 UPnP 端口映射（disable_upnp）</div><div class="sub">不使用路由器自动端口映射</div></div>
+            <label class="sw"><input type="checkbox" id="f_disable_upnp" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="field" id="fldRelayWl">
+          <div class="sw-row" style="margin-bottom:9px">
+            <div>
+              <div class="tit">中继网络白名单 relay_network_whitelist <span class="tag opt-t">可选</span></div>
+              <div class="sub">关闭＝官方默认（任何网络都能借本节点转发）；打开＝只转发白名单内的网络</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="f_relay_whitelist_on" onchange="onRelayWlToggle()"><span class="track"></span></label>
+          </div>
+          <input type="text" id="f_relay_network_whitelist" placeholder="* 或 def* 或 net1 net2" oninput="formToConfig()">
+          <span class="msg" id="m_f_relay_network_whitelist"></span>
+          <span class="hint" id="hRelayWl">支持通配符，多个网络名用英文空格分隔，如 <code>ab* abc</code>；<code>*</code> 表示所有网络。打开开关却留空＝不再为任何其他网络转发流量，只帮它们建立 P2P 连接（适合只做打洞辅助的公网节点，通常再开启「转发所有对端 RPC」）。</span>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">外部网络白名单 foreign_network_whitelist <span class="tag opt-t">可选</span></label>
+            <input type="text" id="f_foreign_network_whitelist" placeholder="*" oninput="formToConfig()">
+          </div>
+          <div class="field">
+            <label class="fl">外部中继限速（字节/秒） <span class="tag opt-t">可选</span></label>
+            <input type="number" id="f_foreign_relay_bps_limit" placeholder="留空 = 不限速" oninput="formToConfig()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 其他 -->
+    <div class="card" id="cMisc">
+      <div class="card-hdr" onclick="toggleCard('cMisc')">
+        <span class="card-icon">🧪</span>
+        <span class="card-title">其他高级项</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-block">
+          <div class="sw-row">
+            <div><div class="tit">Magic DNS（accept_dns）</div><div class="sub">可用 &lt;主机名&gt;.et.net 访问节点，会改动系统 DNS</div></div>
+            <label class="sw"><input type="checkbox" id="f_accept_dns" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">手动维护路由表（manual_routes）</div><div class="sub">不自动添加其他节点子网代理路由，需自行配置</div></div>
+            <label class="sw"><input type="checkbox" id="f_manual_routes" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div><div class="tit">UDP 广播中继（enable_udp_broadcast_relay）</div><div class="sub">仅 Windows 生效，Linux 服务器无需开启</div></div>
+            <label class="sw"><input type="checkbox" id="f_udp_broadcast_relay" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">Magic DNS 域名后缀 tld_dns_zone <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_tld_dns_zone" placeholder="et.net" oninput="formToConfig()">
+        </div>
+        <div class="field">
+          <label class="fl">监听器公网映射 mapped_listeners <span class="tag opt-t">可选</span></label>
+          <div class="mlist" id="lst_mapped"></div>
+          <span class="msg" id="m_lst_mapped"></span>
+          <div style="margin-top:4px">
+            <button class="madd" type="button" onclick="addMapped('tcp://公网IP:11010')">
+              <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加映射地址
+            </button>
+          </div>
+          <span class="hint">本机在 NAT 后且端口被映射到公网时填写，供其他节点直连。</span>
+        </div>
+        <div class="field">
+          <label class="fl">手工路由 routes <span class="tag opt-t">可选</span></label>
+          <div class="mlist" id="lst_routes"></div>
+          <span class="msg" id="m_lst_routes"></span>
+          <div style="margin-top:4px">
+            <button class="madd" type="button" onclick="addRoute('10.0.0.0/8')">
+              <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加路由网段
+            </button>
+          </div>
+          <span class="hint">写入系统路由表的网段列表；不填则按程序默认逻辑处理。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 部署 -->
+    <div class="card" id="cDeploy">
+      <div class="card-hdr" onclick="toggleCard('cDeploy')">
+        <span class="card-icon">📦</span>
+        <span class="card-title">部署设置（生成一键安装命令）</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="row2">
+          <div class="field">
+            <label class="fl">安装方式</label>
+            <select id="f_dep_method" onchange="formToConfig()">
+              <option value="script">官方一键脚本</option>
+              <option value="manual">手动下载指定版本</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl">安装目录</label>
+            <input type="text" id="f_dep_dir" value="/opt/easytier" oninput="formToConfig()">
+            <span class="msg" id="m_f_dep_dir"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">安装版本 <span class="tag opt-t">可选</span></label>
+          <select id="f_dep_version" onchange="onVersionChange()">
+            <option value="latest" selected>latest — 自动获取仓库最新版（安装时需联网）</option>
+            <option value="v2.7.1">v2.7.1（预发布）</option>
+            <option value="v2.7.0">v2.7.0（预发布）</option>
+            <option value="v2.6.4">v2.6.4（GitHub 最新正式版）</option>
+            <option value="v2.6.3">v2.6.3</option>
+            <option value="v2.6.2">v2.6.2</option>
+            <option value="v2.6.1">v2.6.1</option>
+            <option value="v2.6.0">v2.6.0</option>
+            <option value="v2.5.0">v2.5.0</option>
+            <option value="v2.4.5">v2.4.5</option>
+            <option value="v2.4.4">v2.4.4</option>
+            <option value="v2.4.3">v2.4.3</option>
+            <option value="v2.4.2">v2.4.2</option>
+            <option value="v2.4.1">v2.4.1</option>
+            <option value="v2.4.0">v2.4.0</option>
+            <option value="v2.3.2">v2.3.2</option>
+            <option value="v2.3.1">v2.3.1</option>
+            <option value="v2.3.0">v2.3.0</option>
+            <option value="v2.2.4">v2.2.4</option>
+            <option value="v2.2.3">v2.2.3</option>
+            <option value="v2.2.2">v2.2.2</option>
+            <option value="v2.2.1">v2.2.1</option>
+            <option value="v2.2.0">v2.2.0</option>
+            <option value="v2.1.2">v2.1.2</option>
+            <option value="v2.1.1">v2.1.1</option>
+            <option value="v2.1.0">v2.1.0</option>
+            <option value="v2.0.3">v2.0.3</option>
+            <option value="v2.0.2">v2.0.2</option>
+            <option value="v2.0.1">v2.0.1</option>
+            <option value="v2.0.0">v2.0.0</option>
+            <option value="v1.2.3">v1.2.3</option>
+            <option value="custom">其他版本（在下方手工填写）</option>
+          </select>
+          <input type="text" id="f_dep_version_custom" placeholder="例如 v2.6.4" oninput="formToConfig()" style="margin-top:7px;display:none">
+          <span class="msg" id="m_f_dep_version"></span>
+          <span class="hint">latest 会在安装时自动解析仓库最新 tag；服务器完全离线时请改选具体版本。列表过旧可点右侧按钮联网更新。</span>
+          <div style="margin-top:7px">
+            <button class="madd" type="button" onclick="fetchVersions()">刷新版本列表（联网）</button>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">GitHub 加速前缀</label>
+            <input type="text" id="f_dep_ghproxy" value="https://ghproxy.net/" oninput="formToConfig()">
+            <span class="hint">下载始终先直连 GitHub；直连失败才用此前缀，再失败自动取 git.mxg.pub 的加速列表逐个重试。留空则只走列表。</span>
+          </div>
+          <div class="field">
+            <label class="fl">配置文件保存路径</label>
+            <input type="text" id="f_dep_confpath" placeholder="留空 = /opt/easytier/config/&lt;实例名&gt;.conf" oninput="formToConfig()">
+            <span class="msg" id="m_f_dep_confpath"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">附加启动参数 <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_extra_args" placeholder="--console-log-level info" oninput="formToConfig()">
+          <span class="hint">用于自建 systemd 单元；官方模板服务无法追加参数。</span>
+        </div>
+        <div class="field">
+          <label class="fl">防火墙放行方式</label>
+          <select id="f_dep_fw" onchange="formToConfig()">
+            <option value="auto">自动检测（ufw / firewalld / iptables）</option>
+            <option value="ufw">ufw（Debian/Ubuntu 新版）</option>
+            <option value="firewalld">firewall-cmd（RHEL / CentOS 系）</option>
+            <option value="iptables">iptables 规则（旧系统，含持久化）</option>
+            <option value="none">不放行（自行处理）</option>
+          </select>
+          <span class="hint">iptables 方式会按监听端口写入 INPUT 放行规则，并尝试 netfilter-persistent / iptables-save 持久化。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 安全防护 -->
+    <div class="card" id="cFail2ban">
+      <div class="card-hdr" onclick="toggleCard('cFail2ban')">
+        <span class="card-icon">🛡️</span>
+        <span class="card-title">安全防护 fail2ban</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-block">
+          <div class="sw-row">
+            <div>
+              <div class="tit">启用 fail2ban（封禁反复连接失败的扫描 IP）</div>
+              <div class="sub">只对外监听的服务器 / 中继需要；纯客户端不监听端口，一般无需开启</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="f_f2b_on" onchange="onF2bToggle()"><span class="track"></span></label>
+          </div>
+          <div class="sw-row">
+            <div>
+              <div class="tit">同时保护 SSH（sshd）</div>
+              <div class="sub">一并启用 fail2ban 自带的 sshd 规则，拦截 SSH 暴力破解</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="f_f2b_ssh" onchange="formToConfig()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">触发次数 maxretry</label>
+            <input type="number" id="f_f2b_maxretry" value="3" placeholder="3" oninput="formToConfig()">
+            <span class="msg" id="m_f_f2b_maxretry"></span>
+          </div>
+          <div class="field">
+            <label class="fl">统计窗口 findtime（秒）</label>
+            <input type="number" id="f_f2b_findtime" value="600" placeholder="600" oninput="formToConfig()">
+            <span class="msg" id="m_f_f2b_findtime"></span>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">封禁时长 bantime（秒）</label>
+            <input type="number" id="f_f2b_bantime" value="3600" placeholder="3600" oninput="formToConfig()">
+            <span class="hint">3600 = 1 小时；填 -1 表示永久封禁。</span>
+            <span class="msg" id="m_f_f2b_bantime"></span>
+          </div>
+          <div class="field">
+            <label class="fl">封禁动作 banaction</label>
+            <select id="f_f2b_banaction" onchange="formToConfig()">
+              <option value="auto">自动（跟随系统默认）</option>
+              <option value="nftables-multiport">nftables-multiport</option>
+              <option value="iptables-multiport">iptables-multiport</option>
+              <option value="firewallcmd-ipset">firewallcmd-ipset</option>
+              <option value="ufw">ufw</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">忽略地址 ignoreip <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_f2b_ignoreip" value="127.0.0.1/8 ::1" placeholder="127.0.0.1/8 ::1 10.0.0.0/8" oninput="formToConfig()">
+          <span class="msg" id="m_f_f2b_ignoreip"></span>
+          <span class="hint">空格分隔的 IP 或网段，永不封禁；建议放行内网网段与自己的固定公网 IP。</span>
+        </div>
+        <span class="hint">依据官方「搭建共享节点」文档：EasyTier 会把连接失败的远端记成 <code>err: wait resp error</code>，fail2ban 据此自动封禁这些 IP，降低服务器连接数与负载。脚本只写入 <code>/etc/fail2ban/jail.d/easytier.local</code>，不动你已有的 <code>jail.local</code>。</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ================= RIGHT : OUTPUT ================= -->
+  <main class="pane-right">
+    <div class="rbar">
+      <div class="rtitle" id="rTitle">config.toml</div>
+      <div class="rmode">
+        <button class="rmode-btn active" type="button" id="tabCfg" onclick="switchTab('cfg')">配置文件</button>
+        <button class="rmode-btn" type="button" id="tabDep" onclick="switchTab('dep')">一键部署</button>
+        <button class="rmode-btn" type="button" id="tabChk" onclick="switchTab('chk')">校验</button>
+      </div>
+      <div class="ractions">
+        <button class="rbtn" type="button" id="btnParse" style="display:none" onclick="parseToForm()">解析到表单</button>
+        <button class="rbtn" type="button" onclick="copyOut()">复制</button>
+        <button class="rbtn pri" type="button" onclick="downloadOut()">下载</button>
+        <button class="rbtn active" type="button" id="btnPreview" onclick="setMode('preview')">预览</button>
+        <button class="rbtn" type="button" id="btnEdit" onclick="setMode('edit')">编辑</button>
+      </div>
+    </div>
+
+    <div class="editor-wrap" id="modePreview">
+      <div class="preview-wrap">
+        <div class="preview-code" id="previewCode"></div>
+      </div>
+    </div>
+
+    <div class="editor-wrap" id="modeEdit" style="display:none">
+      <textarea class="edit-ta" id="editTa" spellcheck="false"
+        placeholder="在此直接编辑内容，修改会保留在当前输出；切回「配置文件」标签后点「解析到表单」可回填表单。"
+        oninput="onEditInput()"></textarea>
+    </div>
+
+    <div class="editor-wrap" id="modeCheck" style="display:none">
+      <div class="chk-tip">点击带「定位 →」的条目，会自动展开并定位到左侧对应的设置项，改完即回到这里继续对照；也可以直接点页面顶部的校验状态提示，每点一次依次跳到下一处需修改项，跳到末尾会自动循环回第一处。</div>
+      <div class="preview-wrap">
+        <div class="chk-list" id="checkList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script>
+'use strict';
+
+/* =====================================================================
+   基础工具
+===================================================================== */
+function $(id) { return document.getElementById(id); }
+function g(id)  { const e = $(id); return e ? String(e.value).trim() : ''; }
+function gb(id) { const e = $(id); return e ? !!e.checked : false; }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function splitList(s) {
+  return String(s || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+}
+function tomlStr(s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+function arrLines(items) {
+  if (!items || !items.length) return '[]';
+  return '[\n  ' + items.map(x => tomlStr(x)).join(',\n  ') + ',\n]';
+}
+
+let _tab = 'cfg', _mode = 'preview';
+let _edited = { cfg: null, dep: null };
+
+/* =====================================================================
+   卡片折叠 / 主题
+===================================================================== */
+function toggleCard(id) { const c = $(id); if (c) c.classList.toggle('closed'); }
+
+const THEME_KEY = 'easytier-gen-theme';
+function themePref() {
+  try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; }
+}
+function setTheme(v) {
+  try { localStorage.setItem(THEME_KEY, v); } catch (e) {}
+  applyTheme();
+  toast(v === 'light' ? '已切换为浅色模式' : (v === 'dark' ? '已切换为深色模式' : '已改为跟随系统'), 'ok');
+}
+function applyTheme() {
+  const pref = themePref();
+  const h = document.documentElement;
+  if (pref === 'light' || pref === 'dark') h.setAttribute('data-theme', pref);
+  else h.removeAttribute('data-theme');
+  updateThemeHint(pref);
+}
+function isDarkNow(pref) {
+  pref = pref || themePref();
+  if (pref === 'dark') return true;
+  if (pref === 'light') return false;
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches);
+}
+function updateThemeHint(pref) {
+  pref = pref || themePref();
+  const sw = $('themeSwitch');
+  if (sw && sw.querySelectorAll) {
+    Array.prototype.forEach.call(sw.querySelectorAll('button'), function (b) {
+      if (b && b.classList) b.classList.toggle('on', b.getAttribute('data-thm') === pref);
+    });
+  }
+}
+
+/* =====================================================================
+   动态列表行
+===================================================================== */
+function addRow(listId, cls, inner) {
+  const l = $(listId);
+  if (!l) return null;
+  const d = document.createElement('div');
+  d.className = 'mitem' + (cls ? ' ' + cls : '');
+  d.innerHTML = inner + '<button class="ibtn del" type="button" title="删除" onclick="delRow(this)">×</button>';
+  l.appendChild(d);
+  return d;
+}
+function delRow(btn) {
+  const row = btn.closest('.mitem');
+  if (row) row.remove();
+  refreshListenerSelects();
+  formToConfig();
+}
+function inp(cls, val, ph) {
+  return '<input type="text" class="' + cls + '" value="' + esc(val || '') +
+         '" placeholder="' + esc(ph || '') + '" oninput="formToConfig()">';
+}
+// 各协议的推荐端口：不同传输层可共用同一端口号，同层协议必须错开。
+// 省端口搭配：tcp 11010 + udp 11010；ws 11011 + wg 11011；wss 11012 + quic 11012。
+const LISTENER_PORT_HINT = { tcp: '11010', udp: '11010', ws: '11011', wss: '11012', wg: '11011', quic: '11012' };
+// 下拉列表中协议的排列顺序（quic 置首，其余顺序不变）
+const LISTENER_SCHEMES = ['quic', 'tcp', 'udp', 'ws', 'wss', 'wg'];
+// 点击「添加监听器」时的自动选择顺序：quic 优先，其余按省端口配对（tcp+udp / ws+wg / wss+quic）依次占用
+const LISTENER_AUTO_ORDER = ['quic', 'tcp', 'udp', 'ws', 'wg', 'wss'];
+
+// 收集除 exceptRow 之外各监听器已占用的协议
+function occupiedSchemes(exceptRow) {
+  const used = [];
+  const l = $('lst_listeners');
+  if (!l) return used;
+  l.querySelectorAll('.mitem').forEach(r => {
+    if (exceptRow && r === exceptRow) return;
+    const s = r.querySelector('.lsch');
+    if (s && s.value) used.push(s.value);
+  });
+  return used;
+}
+
+// 重建每条监听器的协议下拉：只保留未被其它监听器占用的协议（自己当前值始终保留，便于改错）
+function refreshListenerSelects() {
+  const l = $('lst_listeners');
+  if (!l) { updateAddListenerBtn(); return; }
+  const rows = Array.prototype.slice.call(l.querySelectorAll('.mitem'));
+  const cur = rows.map(r => { const s = r.querySelector('.lsch'); return s ? s.value : ''; });
+  rows.forEach((r, i) => {
+    const s = r.querySelector('.lsch');
+    if (!s) return;
+    const others = cur.filter((v, j) => j !== i);
+    let avail = LISTENER_SCHEMES.filter(v => others.indexOf(v) < 0);
+    const keep = cur[i];
+    if (avail.indexOf(keep) < 0) avail = [keep].concat(avail);
+    s.innerHTML = avail.map(v => '<option' + (v === keep ? ' selected' : '') + '>' + v + '</option>').join('');
+  });
+  updateAddListenerBtn();
+}
+
+// 六种协议都已添加时，置灰「添加监听器」按钮
+function updateAddListenerBtn() {
+  const btn = $('btn_add_listener');
+  if (!btn) return;
+  const used = occupiedSchemes(null);
+  const remaining = LISTENER_AUTO_ORDER.filter(s => used.indexOf(s) < 0);
+  const full = remaining.length === 0;
+  btn.disabled = full;
+  btn.setAttribute('title', full
+    ? '六种协议（quic/tcp/udp/ws/wss/wg）都已添加，无法再新增监听器'
+    : '添加一条监听器，自动选用尚未添加的协议');
+  const note = $('add_listener_note');
+  if (note) {
+    note.textContent = full ? '（六种协议已添加完）' : '';
+    note.style.display = full ? '' : 'none';
+  }
+}
+
+function addListener(scheme, host, port) {
+  // 用户点击「添加监听器」：自动从未添加的协议里挑一个
+  if (scheme === undefined || scheme === null || scheme === '') {
+    const used = occupiedSchemes(null);
+    const remaining = LISTENER_AUTO_ORDER.filter(s => used.indexOf(s) < 0);
+    if (!remaining.length) {
+      updateAddListenerBtn();
+      toast('六种协议都已添加，无法再新增监听器', 'warn');
+      return;
+    }
+    scheme = remaining[0];
+    host = '0.0.0.0';
+    port = LISTENER_PORT_HINT[scheme] || '11010';
+  }
+  const ops = LISTENER_SCHEMES
+    .map(s => '<option' + (s === scheme ? ' selected' : '') + '>' + s + '</option>').join('');
+  const hintPort = LISTENER_PORT_HINT[scheme] || '11010';
+  addRow('lst_listeners', 'net3',
+    '<select class="lsch" onchange="onListenerScheme(this)">' + ops + '</select>' +
+    inp('lhost', host, '0.0.0.0 或 [::]') +
+    inp('lport', port, hintPort));
+  refreshListenerSelects();
+  formToConfig();
+}
+// 切换协议时自动填入该协议的推荐端口（同层协议天然错开，避免「地址已被占用」）
+function onListenerScheme(sel) {
+  const row = sel.closest('.mitem');
+  if (!row) return;
+  const portEl = row.querySelector('.lport');
+  if (portEl) {
+    const hintPort = LISTENER_PORT_HINT[sel.value] || '11010';
+    portEl.value = hintPort;
+    portEl.placeholder = hintPort;
+  }
+  refreshListenerSelects();
+  formToConfig();
+}
+function addPeer(uri)  { addRow('lst_peers',  '', inp('puri', uri, 'tcp://host:11010')); }
+function addProxy(cidr){ addRow('lst_proxies', '', inp('pcidr', cidr, '192.168.1.0/24')); }
+function addExit(ip)   { addRow('lst_exits',  '', inp('exip', ip, '10.144.144.1')); }
+function addMapped(uri){ addRow('lst_mapped', '', inp('mluri', uri, 'tcp://公网IP:11010')); }
+function addRoute(cidr){ addRow('lst_routes', '', inp('rcidr', cidr, '10.0.0.0/8')); }
+function addPortFwd(bind, dst, proto) {
+  const ops = ['tcp', 'udp'].map(p => '<option' + (p === proto ? ' selected' : '') + '>' + p + '</option>').join('');
+  addRow('lst_portfw', 'net4',
+    inp('pfbind', bind, '0.0.0.0:1234') +
+    inp('pfdst', dst, '10.144.144.2:2345') +
+    '<select class="pfproto" onchange="formToConfig()">' + ops + '</select>');
+}
+function clearRows(listId) { const l = $(listId); if (l) l.innerHTML = ''; }
+function readRows(listId, cls) {
+  const out = [];
+  const l = $(listId);
+  if (!l) return out;
+  l.querySelectorAll('.mitem').forEach(r => {
+    const i = r.querySelector('.' + cls);
+    if (i) out.push(i.value.trim());
+  });
+  return out;
+}
+
+function readState() {
+  const st = { listeners: [], peers: [], proxies: [], exits: [], mapped: [], routes: [], portfw: [] };
+  const ll = $('lst_listeners');
+  if (ll) ll.querySelectorAll('.mitem').forEach(r => {
+    const sch = r.querySelector('.lsch').value;
+    const host = r.querySelector('.lhost').value.trim();
+    const port = r.querySelector('.lport').value.trim();
+    if (host && port) {
+      const tail = (sch === 'ws' || sch === 'wss') ? (port.slice(-1) === '/' ? '' : '/') : '';
+      st.listeners.push(sch + '://' + host + ':' + port + tail);
+    }
+  });
+  st.peers   = readRows('lst_peers', 'puri');
+  st.proxies = readRows('lst_proxies', 'pcidr');
+  st.exits   = readRows('lst_exits', 'exip');
+  st.mapped  = readRows('lst_mapped', 'mluri');
+  st.routes  = readRows('lst_routes', 'rcidr');
+  const lp = $('lst_portfw');
+  if (lp) lp.querySelectorAll('.mitem').forEach(r => {
+    const b = r.querySelector('.pfbind').value.trim();
+    const d = r.querySelector('.pfdst').value.trim();
+    const p = r.querySelector('.pfproto').value;
+    if (b && d) st.portfw.push({ bind: b, dst: d, proto: p });
+  });
+  return st;
+}
+
+/* =====================================================================
+   生成 config.toml
+===================================================================== */
+function buildConfig() {
+  const L = [];
+  const ln = s => L.push(s);
+  const st = readState();
+
+  const inst    = g('f_instance_name') || 'default';
+  const iid     = g('f_instance_id');
+  const host    = g('f_hostname');
+  const dhcp    = gb('f_dhcp');
+  const ipv4    = g('f_ipv4');
+  const ipv6    = g('f_ipv6');
+  const nname   = g('f_network_name');
+  const nsec    = g('f_network_secret');
+  const noLis   = gb('f_no_listener');
+  const rpc     = g('f_rpc_portal');
+  const rpcWL   = splitList(g('f_rpc_whitelist'));
+  const tcpWL   = splitList(g('f_tcp_whitelist'));
+  const udpWL   = splitList(g('f_udp_whitelist'));
+  const socks   = g('f_socks5');
+  const vpnCidr = g('f_vpn_cidr');
+  const vpnWG   = g('f_vpn_wg');
+
+  ln('# ═══════════════════════════════════════════════════════════════');
+  ln('# EasyTier 配置文件（config.toml）');
+  ln('# 由「EasyTier 配置文件生成器」离线生成，字段取自官方文档与官方默认配置');
+  ln('# 启动： easytier-core -c <本文件>');
+  ln('# 自检： easytier-core --check-config --config-file <本文件>');
+  ln('# 文档： https://easytier.cn/guide/network/configurations.html');
+  ln('# ═══════════════════════════════════════════════════════════════');
+  ln('');
+
+  ln('# ── 实例信息 ──');
+  ln('instance_name = ' + tomlStr(inst));
+  if (iid) ln('instance_id = ' + tomlStr(iid) + '        # 留空时由程序自动生成');
+  if (host) ln('hostname = ' + tomlStr(host));
+  ln('dhcp = ' + (dhcp ? 'true' : 'false'));
+  if (!dhcp && ipv4) ln('ipv4 = ' + tomlStr(ipv4));
+  if (ipv6) ln('ipv6 = ' + tomlStr(ipv6));
+  ln('');
+
+  ln('# ── 监听器 ──');
+  if (noLis || !st.listeners.length) {
+    ln('# 不监听任何端口，只主动连接对等节点（纯客户端 / 内网节点）');
+    ln('listeners = []');
+  } else {
+    ln('listeners = ' + arrLines(st.listeners));
+  }
+  if (st.mapped.length) {
+    ln('# 本机公网映射地址，便于其他节点直连');
+    ln('mapped_listeners = ' + arrLines(st.mapped));
+  }
+  ln('');
+
+  ln('# ── 虚拟网与服务 ──');
+  ln('exit_nodes = ' + arrLines(st.exits));
+  if (rpc) ln('rpc_portal = ' + tomlStr(rpc));
+  if (rpcWL.length) ln('rpc_portal_whitelist = ' + arrLines(rpcWL));
+  if (tcpWL.length) ln('tcp_whitelist = ' + arrLines(tcpWL));
+  if (udpWL.length) ln('udp_whitelist = ' + arrLines(udpWL));
+  if (st.routes.length) ln('routes = ' + arrLines(st.routes));
+  if (socks) ln('socks5_proxy = ' + tomlStr('socks5://' + (/[:]/.test(socks) ? socks : '0.0.0.0:' + socks)));
+  ln('');
+
+  ln('[network_identity]');
+  ln('network_name = ' + tomlStr(nname) + '        # 所有节点必须一致');
+  ln('network_secret = ' + tomlStr(nsec));
+  ln('');
+
+  st.peers.forEach(u => { ln('[[peer]]'); ln('uri = ' + tomlStr(u)); ln(''); });
+  st.proxies.forEach(c => { ln('# 本机导出给虚拟网的局域网网段'); ln('[[proxy_network]]'); ln('cidr = ' + tomlStr(c)); ln(''); });
+  st.portfw.forEach(f => {
+    ln('# 本地端口转发到虚拟网内节点');
+    ln('[[port_forward]]');
+    ln('bind_addr = ' + tomlStr(f.bind));
+    ln('dst_addr = ' + tomlStr(f.dst));
+    ln('proto = ' + tomlStr(f.proto));
+    ln('');
+  });
+  if (vpnCidr || vpnWG) {
+    ln('[vpn_portal_config]');
+    if (vpnCidr) ln('client_cidr = ' + tomlStr(vpnCidr));
+    if (vpnWG) ln('wireguard_listen = ' + tomlStr(vpnWG));
+    ln('');
+  }
+
+  /* ---- [flags] ---- */
+  const F = [];
+  const lnF = (k, v, note) => F.push(k + ' = ' + v + (note ? '        # ' + note : ''));
+
+  if (!gb('f_enc')) lnF('enable_encryption', 'false', '关闭加密，仅调试用');
+  if (!gb('f_enable_ipv6')) lnF('enable_ipv6', 'false', '不再自动监听 IPv6');
+  if (g('f_default_protocol')) lnF('default_protocol', tomlStr(g('f_default_protocol')));
+  if (g('f_dev_name')) lnF('dev_name', tomlStr(g('f_dev_name')), 'TUN 网卡名');
+  if (g('f_mtu')) lnF('mtu', g('f_mtu'));
+  if (gb('f_multi_thread')) lnF('multi_thread', 'true');
+  if (g('f_multi_thread_count')) lnF('multi_thread_count', g('f_multi_thread_count'));
+  if (gb('f_smoltcp')) lnF('use_smoltcp', 'true', '用户态协议栈');
+  if (gb('f_no_tun')) lnF('no_tun', 'true', '不创建 TUN 网卡');
+  if (gb('f_proxy_forward')) lnF('proxy_forward_by_system', 'true');
+  if (gb('f_bind_device')) lnF('bind_device', 'true');
+  const comp = g('f_compression');
+  if (comp && comp !== 'none') lnF('compression', tomlStr(comp));
+
+  if (gb('f_latency_first')) lnF('latency_first', 'true');
+  if (gb('f_enable_exit_node')) lnF('enable_exit_node', 'true', '本节点作为出口节点');
+  if (gb('f_disable_p2p')) lnF('disable_p2p', 'true');
+  if (gb('f_p2p_only')) lnF('p2p_only', 'true');
+  if (gb('f_need_p2p')) lnF('need_p2p', 'true');
+  if (gb('f_lazy_p2p')) lnF('lazy_p2p', 'true');
+  if (gb('f_disable_udp_hole')) lnF('disable_udp_hole_punching', 'true');
+  if (gb('f_disable_tcp_hole')) lnF('disable_tcp_hole_punching', 'true');
+  if (gb('f_disable_sym_hole')) lnF('disable_sym_hole_punching', 'true');
+  if (gb('f_relay_all_peer_rpc')) lnF('relay_all_peer_rpc', 'true');
+  if (gb('f_private_mode')) lnF('private_mode', 'true', '拒绝异网节点握手与中继');
+  if (gb('f_disable_upnp')) lnF('disable_upnp', 'true');
+  if (g('f_foreign_network_whitelist') && g('f_foreign_network_whitelist') !== '*')
+    lnF('foreign_network_whitelist', tomlStr(g('f_foreign_network_whitelist')));
+  if (gb('f_relay_whitelist_on')) lnF('relay_network_whitelist', tomlStr(g('f_relay_network_whitelist') || ''),
+    g('f_relay_network_whitelist') ? '只为此白名单内的网络转发' : '白名单为空：不转发其他网络，仅辅助打洞');
+  if (g('f_foreign_relay_bps_limit')) lnF('foreign_relay_bps_limit', g('f_foreign_relay_bps_limit'));
+
+  if (gb('f_enable_kcp_proxy')) lnF('enable_kcp_proxy', 'true');
+  if (gb('f_disable_kcp_input')) lnF('disable_kcp_input', 'true');
+  if (gb('f_disable_relay_kcp')) lnF('disable_relay_kcp', 'true');
+  if (gb('f_enable_relay_foreign_network_kcp')) lnF('enable_relay_foreign_network_kcp', 'true');
+  if (gb('f_enable_quic_proxy')) lnF('enable_quic_proxy', 'true');
+  if (gb('f_disable_quic_input')) lnF('disable_quic_input', 'true');
+  if (g('f_quic_listen_port')) lnF('quic_listen_port', g('f_quic_listen_port'));
+
+  if (gb('f_accept_dns')) lnF('accept_dns', 'true', 'Magic DNS');
+  if (g('f_tld_dns_zone')) lnF('tld_dns_zone', tomlStr(g('f_tld_dns_zone')));
+  if (gb('f_manual_routes')) lnF('manual_routes', 'true', '不自动写入系统路由表');
+  if (gb('f_udp_broadcast_relay')) lnF('enable_udp_broadcast_relay', 'true', '仅 Windows 生效');
+
+  ln('[flags]');
+  if (F.length) {
+    F.forEach(x => ln(x));
+    ln('# 以上为显式设置项，其余选项沿用官方默认值（enable_encryption = true，默认 MTU：加密 1360 / 不加密 1380）');
+  } else {
+    ln('# 未启用任何高级开关，全部沿用官方默认值：');
+    ln('# enable_encryption = true（加密，默认 MTU 1360）、enable_ipv6 = true、P2P 打洞开启');
+  }
+  ln('');
+  ln('# ── 概览 ──');
+  ln('# 角色：' + (st.listeners.length && !noLis ? '服务端 / 中继' : '客户端') +
+     ' ｜ 监听数：' + (noLis ? 0 : st.listeners.length) +
+     ' ｜ 对等节点：' + st.peers.length +
+     ' ｜ 子网代理：' + st.proxies.length +
+     ' ｜ 端口转发：' + st.portfw.length);
+  return L.join('\n');
+}
+
+/* =====================================================================
+   生成一键部署脚本
+===================================================================== */
+function sq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+
+function iptLines(ln, ports, ind) {
+  ports.forEach(p => ln(ind + 'iptables -C INPUT -p ' + p.pr + ' --dport ' + p.p + ' -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -p ' + p.pr + ' --dport ' + p.p + ' -j ACCEPT'));
+  ln(ind + '# 持久化，避免重启后规则丢失');
+  ln(ind + 'if command -v netfilter-persistent >/dev/null 2>&1; then netfilter-persistent save >/dev/null 2>&1 || true');
+  ln(ind + 'elif [ -d /etc/sysconfig ]; then iptables-save > /etc/sysconfig/iptables 2>/dev/null || true');
+  ln(ind + 'elif [ -d /etc/iptables ]; then iptables-save > /etc/iptables/rules.v4 2>/dev/null || true');
+  ln(ind + 'else echo "  提示：请自行持久化 iptables 规则"; fi');
+}
+
+function linesFirewall(ln, fw, ports) {
+  ln('echo "==> 放行防火墙端口"');
+  if (!ports.length) { ln('echo "  无监听端口需要放行"'); return; }
+  const list = ports.map(p => p.p + '/' + p.pr).join(' ');
+  ln('# 需要放行： ' + list);
+  if (fw === 'none') {
+    ln('echo "  跳过（按需自行放行：' + list + '）"');
+  } else if (fw === 'ufw') {
+    ports.forEach(p => ln('ufw allow ' + p.p + '/' + p.pr + ' >/dev/null 2>&1 || true'));
+  } else if (fw === 'firewalld') {
+    ports.forEach(p => ln('firewall-cmd --permanent --add-port=' + p.p + '/' + p.pr + ' >/dev/null 2>&1 || true'));
+    ln('firewall-cmd --reload >/dev/null 2>&1 || true');
+  } else if (fw === 'iptables') {
+    ln('if command -v iptables >/dev/null 2>&1; then');
+    iptLines(ln, ports, '  ');
+    ln('else');
+    ln('  echo "  未找到 iptables，请自行放行：' + list + '"');
+    ln('fi');
+  } else {
+    ln('if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -qi active; then');
+    ports.forEach(p => ln('  ufw allow ' + p.p + '/' + p.pr + ' >/dev/null 2>&1 || true'));
+    ln('elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then');
+    ports.forEach(p => ln('  firewall-cmd --permanent --add-port=' + p.p + '/' + p.pr + ' >/dev/null 2>&1 || true'));
+    ln('  firewall-cmd --reload >/dev/null 2>&1 || true');
+    ln('elif command -v iptables >/dev/null 2>&1; then');
+    iptLines(ln, ports, '  ');
+    ln('else');
+    ln('  echo "  未检测到 ufw / firewalld / iptables，请自行放行：' + list + '"');
+    ln('fi');
+  }
+}
+
+function buildDeploy() {
+  const st = readState();
+  const inst   = g('f_instance_name') || 'default';
+  const dir    = g('f_dep_dir') || '/opt/easytier';
+  const conf   = g('f_dep_confpath') || (dir + '/config/' + inst + '.conf');
+  const method = g('f_dep_method') || 'script';
+  const verSel = g('f_dep_version') || 'latest';
+  const verCus = g('f_dep_version_custom') || '';
+  const ver    = (verSel === 'custom') ? (verCus.trim() || 'latest') : verSel;
+  const verIsLatest = (ver === 'latest');
+  const AWK_PROXY = '{u="";l=0;ok=0;for(i=1;i<=NF;i++){if($i=="url")u=$(i+2);else if($i=="latency")l=$(i+2)+0;else if($i=="status"&&$(i+2)=="success")ok=1}if(ok&&u!="")print l"\\t"u}';
+  const fw     = g('f_dep_fw') || 'auto';
+  const extra  = g('f_extra_args');
+  const proxy  = g('f_dep_ghproxy') || 'https://ghproxy.net/';
+  const toml   = buildConfig();
+
+  const ports = [];
+  const lis = gb('f_no_listener') ? [] : st.listeners;
+  lis.forEach(u => {
+    const m = u.match(/^([a-z]+):\/\/(.+):(\d+)\/?$/i);
+    if (!m) return;
+    const sch = m[1].toLowerCase(), p = m[3];
+    const protos = ({ tcp: ['tcp'], udp: ['udp'], ws: ['tcp'], wss: ['tcp'], wg: ['udp'], quic: ['udp'] })[sch] || ['tcp'];
+    protos.forEach(pr => { if (!ports.some(x => x.p === p && x.pr === pr)) ports.push({ p: p, pr: pr }); });
+  });
+  if (g('f_socks5')) {
+    const raw = g('f_socks5');
+    const p = (raw.indexOf(':') >= 0 ? raw.split(':').pop() : raw);
+    if (/^\d+$/.test(p) && !ports.some(x => x.p === p && x.pr === 'tcp')) ports.push({ p: p, pr: 'tcp' });
+  }
+
+  const L = [];
+  const ln = s => L.push(s);
+  ln('#!/usr/bin/env bash');
+  ln('# ═══════════════════════════════════════════════════════════════');
+  ln('# EasyTier 一键部署脚本（Linux 服务器）');
+  ln('# 实例名：' + inst + '   配置文件：' + conf);
+  ln('# 由「EasyTier 配置文件生成器」离线生成');
+  ln('# ═══════════════════════════════════════════════════════════════');
+  ln('set -e');
+  ln('');
+  ln('INSTANCE=' + sq(inst));
+  ln('EASYTIER_DIR=' + sq(dir));
+  ln('CONF=' + sq(conf));
+  ln('CORE="$EASYTIER_DIR/easytier-core"');
+  ln('CLI="$EASYTIER_DIR/easytier-cli"');
+  ln('');
+  ln('[ "$(id -u)" = "0" ] || { echo "请用 root 运行：sudo bash <本脚本>"; exit 1; }');
+  ln('');
+
+  ln('# ── 1/6 安装 EasyTier ─────────────────────────────────────────');
+  ln('# GitHub 下载助手：始终先直连，直连失败自动切换加速前缀');
+  ln("GH_LIST_API='https://git.mxg.pub/api/github/list'");
+  ln('GH_PREF=' + sq(proxy));
+  ln("GH_USED_PROXY=''");
+  ln('');
+  ln('_say() { echo "$@" >&2; }');
+  ln('_dl() {  # 用法：_dl <url> <输出文件>');
+  ln('  rm -f "$2"');
+  ln('  if command -v curl >/dev/null 2>&1; then');
+  ln('    curl -fsSL --connect-timeout 10 -m 900 -o "$2" "$1" 2>/dev/null && [ -s "$2" ] && return 0');
+  ln('  fi');
+  ln('  if command -v wget >/dev/null 2>&1; then');
+  ln('    wget -q -T 15 -O "$2" "$1" 2>/dev/null && [ -s "$2" ] && return 0');
+  ln('  fi');
+  ln('  return 1');
+  ln('}');
+  ln('');
+  ln('_accel_list() {  # 从 git.mxg.pub 取可用加速前缀（按延迟升序，最多 8 个）');
+  ln('  _dl "$GH_LIST_API" /tmp/et-ghlist.json || return 0');
+  ln("  grep -oE '{[^{}]+}' /tmp/et-ghlist.json \\");
+  ln("    | awk -F'\"' " + sq(AWK_PROXY) + " \\");
+  ln('    | sort -n | cut -f2 | head -n 8');
+  ln('}');
+  ln('');
+  ln('_gh() {  # 用法：_gh <GitHub 直连地址> <输出文件>');
+  ln('  _say "  · 直连 GitHub ..."');
+  ln('  if _dl "$1" "$2"; then _say "    ✓ 直连成功"; GH_USED_PROXY=""; return 0; fi');
+  ln('  if [ -n "$GH_PREF" ]; then');
+  ln('    p="${GH_PREF%/}"');
+  ln('    _say "  · 尝试首选加速前缀 $p ..."');
+  ln('    if _dl "$p/$1" "$2"; then _say "    ✓ 使用 $p"; GH_USED_PROXY="$p"; return 0; fi');
+  ln('  fi');
+  ln('  _say "  · 读取加速前缀列表（git.mxg.pub）..."');
+  ln('  _accel_list > /tmp/et-proxies.txt 2>/dev/null || true');
+  ln('  while read -r p; do');
+  ln('    [ -n "$p" ] || continue');
+  ln('    _say "    · 尝试 $p ..."');
+  ln('    if _dl "$p/$1" "$2"; then _say "    ✓ 使用 $p"; GH_USED_PROXY="$p"; return 0; fi');
+  ln('  done < /tmp/et-proxies.txt');
+  ln('  _say "    ✗ 直连与所有加速前缀均失败"');
+  ln('  return 1');
+  ln('}');
+  ln('');
+  ln('_gh_tag() {  # 解析仓库最新版本 tag');
+  ln('  _gh "https://api.github.com/repos/EasyTier/EasyTier/releases/latest" /tmp/et-latest.json || return 1');
+  ln('  [ -s /tmp/et-latest.json ] || return 1');
+  ln('  grep -m1 -oE ' + sq('"tag_name": *"[^"]+"') + ' /tmp/et-latest.json | cut -d ' + sq('"') + ' -f4');
+  ln('}');
+  ln('');
+  if (method === 'script') {
+    ln('echo "==> 安装依赖（unzip / curl / wget）"');
+    ln('if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y -qq unzip curl wget');
+    ln('elif command -v dnf >/dev/null 2>&1; then dnf install -y -q unzip curl wget');
+    ln('elif command -v yum >/dev/null 2>&1; then yum install -y -q unzip curl wget; fi');
+    ln('');
+    ln('if [ ! -x "$CORE" ]; then');
+    ln('  echo "==> 获取官方安装脚本（自动装到 ' + dir + ' 并注册 easytier@.service）"');
+    ln('  if _gh ' + sq('https://raw.githubusercontent.com/EasyTier/EasyTier/main/script/install.sh') + ' /tmp/easytier-install.sh; then');
+    ln('    if [ -n "$GH_USED_PROXY" ]; then');
+    ln('      bash /tmp/easytier-install.sh install --gh-proxy "$GH_USED_PROXY"');
+    ln('    elif [ -n "$GH_PREF" ]; then');
+    ln('      bash /tmp/easytier-install.sh install --gh-proxy "${GH_PREF%/}"');
+    ln('    else');
+    ln('      bash /tmp/easytier-install.sh install');
+    ln('    fi');
+    ln('  else');
+    ln('    echo "  ! 未能获取官方安装脚本：请改用「手动下载指定版本」，或预先把 install.sh 放到 /tmp"');
+    ln('    exit 1');
+    ln('  fi');
+    ln('else');
+    ln('  echo "==> 已存在 $CORE，跳过安装"; "$CORE" -V || true');
+    ln('fi');
+  } else {
+    ln('echo "==> 手动安装 EasyTier"');
+    if (verIsLatest) {
+      ln('# 版本取 latest：安装时联网解析最新 tag，失败回退内置版本');
+      ln("VER='latest'");
+      ln('echo "==> 查询仓库最新版本"');
+      ln('if VER=$(_gh_tag) && [ -n "$VER" ]; then');
+      ln('  echo "  ✓ 仓库最新版本：$VER"');
+      ln('else');
+      ln('  VER=' + sq(ET_VERSION_FALLBACK));
+      ln('  echo "  ! 未能联网解析最新版本，回退到 " $VER');
+      ln('fi');
+    } else {
+      ln('VER=' + sq(ver));
+    }
+    ln('case "$(uname -m)" in');
+    ln('  x86_64|amd64)  ARCH=x86_64 ;;');
+    ln('  aarch64|arm64) ARCH=aarch64 ;;');
+    ln('  armv7l|armv7)  ARCH=armv7 ;;');
+    ln('  mips)          ARCH=mips ;;');
+    ln('  mipsel)        ARCH=mipsel ;;');
+    ln('  riscv64)       ARCH=riscv64 ;;');
+    ln('  *) echo "未知架构 $(uname -m)，请手动到 releases 页面下载"; exit 1 ;;');
+    ln('esac');
+    ln('URL="https://github.com/EasyTier/EasyTier/releases/download/${VER}/easytier-linux-${ARCH}-${VER}.zip"');
+    ln('echo "==> 下载 $URL"');
+    ln('if ! _gh "$URL" /tmp/easytier.zip; then echo "  ! 下载失败：请检查网络，或改用「官方一键脚本」"; exit 1; fi');
+    ln('mkdir -p /tmp/et-unzip && unzip -o -q /tmp/easytier.zip -d /tmp/et-unzip');
+    ln('mkdir -p "$EASYTIER_DIR"');
+    ln('install -m 0755 /tmp/et-unzip/easytier-core /tmp/et-unzip/easytier-cli "$EASYTIER_DIR/"');
+    ln('rm -rf /tmp/easytier.zip /tmp/et-unzip');
+  }
+  ln('');
+  ln('# ── 2/6 写入配置文件 ─────────────────────────────────────────');
+  ln('echo "==> 写入配置文件 $CONF"');
+  ln('mkdir -p "$(dirname "$CONF")" && chmod 700 "$(dirname "$CONF")"');
+  ln('cat > "$CONF" <<\'ET_CONF\'');
+  ln(toml);
+  ln('ET_CONF');
+  ln('chmod 600 "$CONF"');
+  ln('');
+
+  ln('# ── 3/6 配置自检（不真正组网） ───────────────────────────────');
+  ln('echo "==> 校验配置语法"');
+  ln('"$CORE" --check-config --config-file "$CONF" && echo "  ✓ 配置检查通过"');
+  ln('');
+
+  ln('# ── 4/6 注册服务并启动 ───────────────────────────────────────');
+  ln('echo "==> 启动 easytier@$INSTANCE"');
+  ln('if ! systemctl list-unit-files 2>/dev/null | grep -q "easytier@"; then');
+  ln('  echo "==> 未找到 easytier@.service，写入自建模板单元"');
+  ln("  cat > /etc/systemd/system/easytier@.service <<'UNIT'");
+  ln('[Unit]');
+  ln('Description=EasyTier Service (%i)');
+  ln('After=network-online.target');
+  ln('Wants=network-online.target');
+  ln('');
+  ln('[Service]');
+  ln('Type=simple');
+  ln('ExecStart=' + dir + '/easytier-core -c ' + conf + (extra ? ' ' + extra : ''));
+  ln('Restart=always');
+  ln('RestartSec=5');
+  ln('LimitNOFILE=1048576');
+  ln('CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW');
+  ln('AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW');
+  ln('');
+  ln('[Install]');
+  ln('WantedBy=multi-user.target');
+  ln('UNIT');
+  ln('  systemctl daemon-reload');
+  ln('fi');
+  ln('systemctl enable "easytier@$INSTANCE" >/dev/null 2>&1 || true');
+  ln('systemctl restart "easytier@$INSTANCE"');
+  ln('');
+
+  ln('# ── 5/6 防火墙放行 ───────────────────────────────────────────');
+  linesFirewall(ln, fw, ports);
+  ln('');
+
+  ln('# ── 6/6 安全防护：fail2ban 自动封禁扫描 IP ───────────────────');
+  if (!gb('f_f2b_on')) {
+    ln('# 未启用 fail2ban：纯客户端不对外监听，通常无需为此开启');
+    ln('echo "==> 跳过 fail2ban（需要时在生成器里勾选「启用 fail2ban」后重新生成）"');
+  } else {
+    const fMr = g('f_f2b_maxretry') || '3';
+    const fFt = g('f_f2b_findtime') || '600';
+    const fBt = g('f_f2b_bantime') || '3600';
+    const fBa = g('f_f2b_banaction') || 'auto';
+    const fIg = g('f_f2b_ignoreip');
+    ln('echo "==> 配置 fail2ban（自动封禁反复连接失败的扫描 IP）"');
+    ln('if ! command -v fail2ban-client >/dev/null 2>&1; then');
+    ln('  echo "  · 安装 fail2ban"');
+    ln('  if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq fail2ban');
+    ln('  elif command -v dnf >/dev/null 2>&1; then dnf install -y -q fail2ban');
+    ln('  elif command -v yum >/dev/null 2>&1; then yum install -y -q fail2ban');
+    ln('  elif command -v apk >/dev/null 2>&1; then apk add --no-cache fail2ban');
+    ln('  else echo "  ! 未识别的包管理器，请手动安装 fail2ban 后重新运行本脚本"; fi');
+    ln('fi');
+    ln('if command -v fail2ban-client >/dev/null 2>&1; then');
+    ln('  mkdir -p /etc/fail2ban/filter.d /etc/fail2ban/jail.d');
+    ln("  cat > /etc/fail2ban/filter.d/easytier.conf <<'F2B_FILTER'");
+    ln('[Definition]');
+    ln('failregex = remote: \\S+://<HOST>:\\d+, err: wait resp error:.+');
+    ln('F2B_FILTER');
+    ln("  cat > /etc/fail2ban/jail.d/easytier.local <<'F2B_JAIL'");
+    ln('# 只覆盖本条 jail，不碰你已有的 jail.local');
+    ln('[easytier]');
+    ln('enabled = true');
+    ln('filter = easytier');
+    ln('backend = systemd');
+    ln("journalmatch = '_SYSTEMD_UNIT=easytier@" + inst + ".service'");
+    ln('maxretry = ' + fMr);
+    ln('findtime = ' + fFt);
+    ln('bantime = ' + fBt);
+    if (fBa && fBa !== 'auto') ln('banaction = ' + fBa);
+    if (fIg) ln('ignoreip = ' + fIg);
+    if (gb('f_f2b_ssh')) {
+      ln('');
+      ln('[sshd]');
+      ln('enabled = true');
+      ln('filter = sshd');
+      ln('backend = systemd');
+      if (fIg) ln('ignoreip = ' + fIg);
+    }
+    ln('F2B_JAIL');
+    ln('  systemctl enable fail2ban >/dev/null 2>&1 || true');
+    ln('  systemctl restart fail2ban');
+    ln('  sleep 1');
+    ln('  fail2ban-client status easytier || true');
+    ln('else');
+    ln('  echo "  ! 未安装 fail2ban，跳过安全防护配置（手动装好后重跑本脚本即可）"');
+    ln('fi');
+  }
+  ln('');
+
+  ln('# ── 验证 ────────────────────────────────────────────────────');
+  ln('sleep 3');
+  ln('systemctl --no-pager -l status "easytier@$INSTANCE" | head -n 20 || true');
+  ln('"$CLI" node list 2>/dev/null || "$CLI" peer list 2>/dev/null || true');
+  if (g('f_dev_name')) ln('ip -4 addr show ' + sq(g('f_dev_name')) + ' 2>/dev/null || true');
+  ln('');
+  ln('echo');
+  ln('echo "完成。常用命令："');
+  ln('echo "  查看状态： systemctl status easytier@$INSTANCE"');
+  ln('echo "  实时日志： journalctl -u easytier@$INSTANCE -f"');
+  ln('echo "  节点列表： sudo $CLI node list"');
+  ln('echo "  当前配置： sudo $CLI node config"');
+  if (gb('f_f2b_on')) ln('echo "  fail2ban：sudo fail2ban-client status easytier"');
+  return L.join('\n');
+}
+
+/* =====================================================================
+   安装版本选择 / 联网刷新版本列表
+===================================================================== */
+var ET_VERSION_FALLBACK = 'v2.6.4';
+
+function onVersionChange() {
+  const sel = $('f_dep_version'), cus = $('f_dep_version_custom');
+  if (sel && cus) cus.style.display = (sel.value === 'custom') ? '' : 'none';
+  formToConfig();
+}
+
+function _buildVersionSelect(sel, names, official) {
+  const cur = sel.value;
+  let html = '<option value="latest">latest — 自动获取仓库最新版（安装时需联网）</option>';
+  names.forEach(n => {
+    html += '<option value="' + esc(n) + '">' + esc(n) + (n === official ? '（GitHub 最新正式版）' : '') + '</option>';
+  });
+  html += '<option value="custom">其他版本（在下方手工填写）</option>';
+  sel.innerHTML = html;
+  sel.value = (names.indexOf(cur) >= 0) ? cur : (cur === 'custom' ? 'custom' : 'latest');
+  if (official || names[0]) ET_VERSION_FALLBACK = (official || names[0]);
+}
+
+function fetchVersions() {
+  const sel = $('f_dep_version');
+  if (!sel) return;
+  const rel = 'https://api.github.com/repos/EasyTier/EasyTier/releases?per_page=100';
+  const tag = 'https://api.github.com/repos/EasyTier/EasyTier/tags?per_page=100';
+  const pref = (g('f_dep_ghproxy') || '').replace(/\/+$/, '');
+  const urls = [['rel', rel], ['tag', tag]];
+  if (pref) { urls.push(['rel', pref + '/' + rel], ['tag', pref + '/' + tag]); }
+  ['https://gh-proxy.com/'].forEach(p => {
+    if (p !== pref) urls.push(['rel', p + rel], ['tag', p + tag]);
+  });
+  let i = 0;
+  const next = () => {
+    if (i >= urls.length) { toast('无法联网获取版本列表，继续使用内置列表', 'err'); return; }
+    const kind = urls[i][0], u = urls[i++][1];
+    fetch(u, { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(list => {
+        if (!Array.isArray(list) || !list.length) throw new Error('empty');
+        let names, official = '';
+        if (kind === 'rel') {
+          const good = list.filter(x => x && x.tag_name && !x.draft);
+          names = good.map(x => String(x.tag_name).trim()).filter(n => /^v?\d/.test(n));
+          const off = good.filter(x => !x.prerelease).map(x => String(x.tag_name).trim());
+          official = off[0] || '';
+        } else {
+          names = list.map(t => String((t && t.name) || '').trim()).filter(n => /^v?\d/.test(n));
+        }
+        if (!names.length) throw new Error('no-tags');
+        _buildVersionSelect(sel, names, official);
+        onVersionChange();
+        toast('已更新版本列表（共 ' + names.length + ' 个' + (official ? '，正式版 ' + official : '') + '）', 'ok');
+      })
+      .catch(() => next());
+  };
+  next();
+}
+
+/* =====================================================================
+   校验
+===================================================================== */
+const RE_IPV4   = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const RE_CIDR   = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\/(3[0-2]|[12]?\d)$/;
+const RE_IPV6   = /^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}(\/(12[0-8]|1[01]\d|\d{1,2}))?$/;
+const RE_HOSTPORT = /^([0-9a-zA-Z._-]+|\[[0-9a-fA-F:]+\]):(\d{1,5})$/;
+const RE_URI    = /^(tcp|udp|ws|wss|wg|quic):\/\/([0-9a-zA-Z._-]+|\[[0-9a-fA-F:]+\]):(\d{1,5})(\/.*)?$/;
+const TRANS_LAYER = { tcp: 'tcp', ws: 'tcp', wss: 'tcp', udp: 'udp', wg: 'udp', quic: 'udp' };  // 各协议实际使用的传输层
+function portOK(p) { const n = parseInt(p, 10); return n >= 1 && n <= 65535; }
+
+function validate() {
+  const items = [], marks = {}, msgs = {};
+  const add = (lvl, msg, tgt, where) => {
+    items.push({ lvl: lvl, msg: msg, where: where || '', tgt: tgt || '' });
+    if (tgt) {
+      const cur = marks[tgt];
+      marks[tgt] = (lvl === 'err' || cur === 'err') ? 'err' : 'warn';
+      if (!msgs[tgt]) msgs[tgt] = { lvl: lvl === 'err' ? 'err' : 'warn', txt: msg };
+    }
+  };
+  const st = readState();
+
+  /* 实例信息 */
+  const inst = g('f_instance_name');
+  if (!inst) add('err', '实例名不能为空，它同时用作配置文件与 systemd 服务实例名。', 'f_instance_name', 'instance_name');
+  else if (!/^[A-Za-z0-9_.-]{1,64}$/.test(inst))
+    add('err', '实例名只能含字母、数字、下划线、点、连字符，且不超过 64 字符。', 'f_instance_name', 'instance_name');
+  const iid = g('f_instance_id');
+  if (iid && !/^[0-9a-fA-F-]{16,}$/.test(iid))
+    add('warn', '实例 ID 一般形如 f9f05421-7c6b-47d6-a67d-4d58d49f51d8，建议留空自动生成。', 'f_instance_id', 'instance_id');
+
+  /* 网络身份 */
+  if (!g('f_network_name')) add('err', '网络名称必填，且要与网内其他节点完全一致。', 'f_network_name', 'network_name');
+  else if (/\s/.test(g('f_network_name'))) add('err', '网络名称不能含空格。', 'f_network_name', 'network_name');
+  const ns = g('f_network_secret');
+  if (!ns) add('err', '网络密钥必填。', 'f_network_secret', 'network_secret');
+  else if (ns.length < 8) add('warn', '网络密钥偏短（' + ns.length + ' 位），建议 12 位以上随机字符。', 'f_network_secret', 'network_secret');
+  else if (ns === g('f_network_name') || /^(default|123456|password|easytier)$/i.test(ns))
+    add('warn', '网络密钥过于简单或与网络名相同，容易被猜到。', 'f_network_secret', 'network_secret');
+
+  /* IP */
+  const dhcp = gb('f_dhcp'), ipv4 = g('f_ipv4'), ipv6 = g('f_ipv6'), noTun = gb('f_no_tun');
+  if (dhcp && ipv4) add('warn', '已开启 dhcp=true，填写的 ipv4 不会生效，建议二选一。', 'f_ipv4', 'ipv4');
+  if (!dhcp && !ipv4 && !noTun) add('warn', '未开 DHCP 也未指定 ipv4，本节点不会有虚拟 IP，只能转发流量。', 'f_ipv4', 'ipv4');
+  if (ipv4) {
+    const ok4 = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\/(3[0-2]|[12]?\d))?$/.test(ipv4);
+    if (!ok4) add('err', 'ipv4 格式不正确，应形如 10.144.144.1 或 10.144.144.1/24。', 'f_ipv4', 'ipv4');
+    else if (ipv4.indexOf('/') < 0) add('warn', 'ipv4 未带子网前缀，建议写成 10.144.144.1/24。', 'f_ipv4', 'ipv4');
+  }
+  if (ipv6 && !RE_IPV6.test(ipv6)) add('err', 'ipv6 格式不正确，应形如 fd00::1/64。', 'f_ipv6', 'ipv6');
+
+  /* 监听器 */
+  const noLis = gb('f_no_listener');
+  if (noLis && st.listeners.length)
+    add('warn', '勾了「不监听任何端口」但仍填了 ' + st.listeners.length + ' 条监听器，输出将使用 listeners = []。', 'lst_listeners', 'listeners');
+  const seen = {};
+  const protoCnt = {};   // 协议 → 已出现的监听器条数，用于提示同协议多条
+  const layer = {};   // 传输层 + 端口 → 已占用该端口的监听器，用于判断同层端口冲突
+  if (!noLis) st.listeners.forEach((u, i) => {
+    const m = u.match(RE_URI);
+    if (!m) { add('err', '第 ' + (i + 1) + ' 条监听器格式不正确：' + u, 'lst_listeners', 'listeners'); return; }
+    if (!portOK(m[3])) { add('err', '第 ' + (i + 1) + ' 条监听器端口非法：' + m[3], 'lst_listeners', 'listeners'); return; }
+    const sch = m[1], port = m[3];
+    protoCnt[sch] = (protoCnt[sch] || 0) + 1;
+    const key = sch + ':' + port;
+    if (seen[key]) { add('err', '监听器完全重复：' + u, 'lst_listeners', 'listeners'); return; }
+    seen[key] = 1;
+    const lay = TRANS_LAYER[sch];
+    if (!lay) return;
+    const lk = lay + ':' + port;
+    if (layer[lk])
+      add('err', '端口冲突：' + u + ' 与 ' + layer[lk] + ' 同属 ' + (lay === 'tcp' ? 'TCP' : 'UDP') +
+        ' 层，同一端口只能挂一个监听器，请改用不同端口。', 'lst_listeners', 'listeners');
+    else layer[lk] = u;
+  });
+  /* 同一协议多条：界面下拉每种协议只保留一条，回填外部配置时可能出现重复 */
+  if (!noLis) Object.keys(protoCnt).forEach(sch => {
+    if (protoCnt[sch] > 1)
+      add('warn', '监听器里协议 ' + sch + ' 出现 ' + protoCnt[sch] + ' 条（每种协议最多一条更省事）：界面下拉只保留一条，删除多余条目后下拉才会列出全部可选协议。', 'lst_listeners', 'listeners');
+  });
+  if (!noLis && !st.listeners.length && !st.peers.length)
+    add('warn', '既没有监听端口也没有对等节点，本节点无法加入任何网络。', 'lst_peers', 'peer');
+
+  /* 对等节点 */
+  st.peers.forEach((u, i) => {
+    const m = u.match(RE_URI);
+    if (!m) add('err', '第 ' + (i + 1) + ' 条对等节点地址格式不正确：' + u, 'lst_peers', 'peer');
+    else if (!portOK(m[3])) add('err', '对等节点端口非法：' + u, 'lst_peers', 'peer');
+  });
+
+  /* 子网代理 / 出口 / 转发 / 映射 / 路由 */
+  st.proxies.forEach(c => { if (!RE_CIDR.test(c)) add('err', '子网代理网段格式不正确：' + c, 'lst_proxies', 'proxy_network'); });
+  st.exits.forEach(x => { if (!RE_IPV4.test(x) && !RE_CIDR.test(x)) add('err', '出口节点应为虚拟 IPv4，如 10.144.144.1：' + x, 'lst_exits', 'exit_nodes'); });
+  st.portfw.forEach(f => {
+    if (!RE_HOSTPORT.test(f.bind)) add('err', '端口转发 bind_addr 格式不正确：' + f.bind, 'lst_portfw', 'port_forward');
+    else if (!portOK(f.bind.split(':').pop())) add('err', '端口转发 bind_addr 端口非法：' + f.bind, 'lst_portfw', 'port_forward');
+    if (!RE_HOSTPORT.test(f.dst)) add('err', '端口转发 dst_addr 格式不正确：' + f.dst, 'lst_portfw', 'port_forward');
+  });
+  st.mapped.forEach(u => { if (!RE_URI.test(u)) add('err', 'mapped_listeners 格式不正确：' + u, 'lst_mapped', 'mapped_listeners'); });
+  st.routes.forEach(c => { if (!RE_CIDR.test(c)) add('err', 'routes 网段格式不正确：' + c, 'lst_routes', 'routes'); });
+
+  /* RPC */
+  const rpc = g('f_rpc_portal');
+  if (rpc && !RE_HOSTPORT.test(rpc) && !/^\d+$/.test(rpc))
+    add('err', 'rpc_portal 应形如 127.0.0.1:15888 或 0.0.0.0:0。', 'f_rpc_portal', 'rpc_portal');
+  else if (rpc && rpc.indexOf('0.0.0.0') === 0 && !g('f_rpc_whitelist'))
+    add('warn', 'RPC 监听在 0.0.0.0 且无白名单，管理接口可能被外部调用，建议改用 127.0.0.1:15888。', 'f_rpc_whitelist', 'rpc_portal_whitelist');
+
+  /* SOCKS5 */
+  const sk = g('f_socks5');
+  if (sk && !/^\d+$/.test(sk) && !RE_HOSTPORT.test(sk))
+    add('err', 'SOCKS5 请填端口（如 1080）或 host:port（如 0.0.0.0:1080）。', 'f_socks5', 'socks5_proxy');
+  else if (/^\d+$/.test(sk) && !portOK(sk)) add('err', 'SOCKS5 端口非法：' + sk, 'f_socks5', 'socks5_proxy');
+
+  /* VPN 门户 */
+  if (g('f_vpn_cidr') && !RE_CIDR.test(g('f_vpn_cidr')))
+    add('err', 'VPN 门户 client_cidr 应为网段，如 10.14.14.0/24。', 'f_vpn_cidr', 'vpn_portal_config');
+  if (g('f_vpn_wg') && !RE_HOSTPORT.test(g('f_vpn_wg')))
+    add('err', 'wireguard_listen 应形如 0.0.0.0:11011。', 'f_vpn_wg', 'vpn_portal_config');
+  if ((g('f_vpn_cidr') || g('f_vpn_wg')) && !st.listeners.some(u => u.indexOf('wg://') === 0))
+    add('warn', '启用了 VPN 门户但监听器里没有 wg:// 条目，WireGuard 客户端可能无法接入。', 'lst_listeners', 'listeners');
+
+  /* 数值项 */
+  const mtu = g('f_mtu');
+  if (mtu && (parseInt(mtu, 10) < 500 || parseInt(mtu, 10) > 1500))
+    add('warn', 'MTU 一般取 1200–1500，官方默认：加密 1360、不加密 1380。', 'f_mtu', 'mtu');
+  [['f_multi_thread_count', 'multi_thread_count'], ['f_quic_listen_port', 'quic_listen_port'],
+   ['f_foreign_relay_bps_limit', 'foreign_relay_bps_limit']].forEach(x => {
+    const v = g(x[0]);
+    if (v && !/^\d+$/.test(v)) add('err', x[1] + ' 应为非负整数。', x[0], x[1]);
+  });
+
+  /* 中继网络白名单 */
+  if (gb('f_relay_whitelist_on')) {
+    const rw = g('f_relay_network_whitelist');
+    if (!rw)
+      add('warn', '中继白名单已启用但为空：本节点不再为任何其他虚拟网转发流量，只帮它们建立 P2P 连接。若本意是继续转发，请填入网络名或 *。',
+          'f_relay_network_whitelist', 'relay_network_whitelist');
+    else if (/[,;]/.test(rw))
+      add('err', '中继白名单用英文空格分隔多个网络名，不要用逗号或分号。',
+          'f_relay_network_whitelist', 'relay_network_whitelist');
+    else if (!/^[\w\-*.\u4e00-\u9fa5]+(\s+[\w\-*.\u4e00-\u9fa5]+)*$/.test(rw))
+      add('warn', '中继白名单含可疑字符，只应写网络名、通配符 * 与英文空格。',
+          'f_relay_network_whitelist', 'relay_network_whitelist');
+  } else if (st.listeners.length && !gb('f_no_listener') && !gb('f_private_mode')) {
+    add('warn', '中继白名单未启用：按官方默认，任何网络都能借本节点转发流量（公网共享中继正是如此，可忽略）。若本节点只想服务自己的网络，开启「私有模式」拒绝异网节点即可；或者打开本开关，填入只允许转发的网络名。',
+        'f_relay_network_whitelist', 'relay_network_whitelist');
+  }
+
+  /* 部署 */
+  const cp = g('f_dep_confpath');
+  const dd = g('f_dep_dir');
+  const method = g('f_dep_method') || 'script';
+  if (cp && cp.charAt(0) !== '/') add('err', '配置文件保存路径必须是绝对路径。', 'f_dep_confpath', '配置文件路径');
+  else if (cp && cp !== (dd || '/opt/easytier') + '/config/' + inst + '.conf')
+    add('warn', '官方服务的模板单元按「安装目录/config/实例名.conf」读取配置；自定义路径需要自建 systemd 单元。', 'f_dep_confpath', '配置文件路径');
+  if (dd && dd.charAt(0) !== '/') add('err', '安装目录必须是绝对路径。', 'f_dep_dir', '安装目录');
+  else if (dd && dd !== '/opt/easytier' && method === 'script')
+    add('warn', '官方一键脚本固定安装到 /opt/easytier；改用其它目录建议切到「手动安装指定版本」。', 'f_dep_dir', '安装目录');
+  const vsel = g('f_dep_version') || 'latest';
+  if (vsel === 'custom') {
+    const vc = g('f_dep_version_custom');
+    if (!vc) add('err', '选择了「其他版本」但未填写具体版本号。', 'f_dep_version', '安装版本');
+    else if (!/^v?\d[\w.\-]*$/.test(vc)) add('err', '版本号应形如 v2.6.4（前缀 v 可省略）。', 'f_dep_version', '安装版本');
+  }
+  if (method === 'manual' && vsel === 'latest')
+    add('warn', '手动安装选 latest 需联网解析最新 tag；服务器不通外网请改选具体版本。', 'f_dep_version', '安装版本');
+
+  /* fail2ban 安全防护 */
+  const f2b = gb('f_f2b_on');
+  const hasListen = !gb('f_no_listener') && st.listeners.length > 0;
+  if (f2b) {
+    const mr = g('f_f2b_maxretry'), ft = g('f_f2b_findtime'), bt = g('f_f2b_bantime');
+    if (!/^\d+$/.test(mr) || parseInt(mr, 10) < 1 || parseInt(mr, 10) > 100)
+      add('err', 'fail2ban 触发次数 maxretry 应为 1–100 的整数。', 'f_f2b_maxretry', 'fail2ban');
+    if (!/^\d+$/.test(ft) || parseInt(ft, 10) < 60)
+      add('err', 'fail2ban 统计窗口 findtime 应为不小于 60 的整数（秒）。', 'f_f2b_findtime', 'fail2ban');
+    if (!/^-?\d+$/.test(bt) || (parseInt(bt, 10) !== -1 && parseInt(bt, 10) < 60))
+      add('err', 'fail2ban 封禁时长 bantime 应为不小于 60 的整数（秒），或 -1 表示永久封禁。', 'f_f2b_bantime', 'fail2ban');
+    const ig = g('f_f2b_ignoreip');
+    if (ig) {
+      ig.split(/\s+/).forEach(x => {
+        if (!RE_IPV4.test(x) && !RE_CIDR.test(x) && !RE_IPV6.test(x) && !/^[0-9a-fA-F:]+\/\d{1,3}$/.test(x))
+          add('warn', 'fail2ban 忽略地址疑似格式不对：' + x + '（应为 IP 或网段）。', 'f_f2b_ignoreip', 'fail2ban');
+      });
+    }
+    if (!hasListen)
+      add('warn', '当前没有任何对外监听端口（纯客户端）。fail2ban 只对“被扫描的监听端口”有意义，客户端通常无需开启；除非本机还跑着 SSH 等对外服务。',
+          'f_f2b_on', 'fail2ban');
+  } else if (hasListen) {
+    add('warn', '本节点有对外监听端口，公网部署建议开启 fail2ban，自动封禁反复连接失败的扫描 IP（官方「搭建共享节点」文档推荐），能明显降低连接数与负载。',
+        'f_f2b_on', 'fail2ban');
+  }
+
+  const errs = items.filter(x => x.lvl === 'err').length;
+  const warns = items.filter(x => x.lvl === 'warn').length;
+  const head = errs
+    ? { lvl: 'err', msg: '发现 ' + errs + ' 项错误' + (warns ? '、' + warns + ' 项提醒' : '') + '，请修正后再部署。', where: '', tgt: '' }
+    : { lvl: 'ok', msg: '必填项与格式检查通过' + (warns ? '，另有 ' + warns + ' 项提醒。' : '，未发现其他问题。'), where: '', tgt: '' };
+  items.unshift(head);
+  return { items: items, marks: marks, msgs: msgs, errs: errs, warns: warns };
+}
+
+/* =====================================================================
+   高亮
+===================================================================== */
+function hlTOML(text) {
+  return text.split('\n').map(line => {
+    if (/^\s*#/.test(line)) return '<span class="c">' + esc(line) + '</span>';
+    if (/^\s*\[\[?[A-Za-z0-9_.-]+\]\]?\s*$/.test(line)) return '<span class="sec">' + esc(line) + '</span>';
+    const m = line.match(/^([A-Za-z0-9_.-]+)(\s*)=(\s*)(.*)$/);
+    if (m) {
+      const v = m[4];
+      let cls = 'va';
+      if (/^"/.test(v)) cls = 'vs';
+      else if (/^true$|^false$/.test(v)) cls = 'vb';
+      else if (/^[-+]?\d+$/.test(v)) cls = 'vn';
+      return '<span class="k">' + esc(m[1]) + '</span><span class="eq"> = </span>' +
+             '<span class="' + cls + '">' + esc(v) + '</span>';
+    }
+    if (/^\s*"(?:[^"\\]|\\.)*"(,?)\s*$/.test(line)) return '<span class="vs">' + esc(line) + '</span>';
+    if (/^\s*\[\s*$|^\s*\]\s*$/.test(line)) return '<span class="va">' + esc(line) + '</span>';
+    return esc(line);
+  }).join('\n');
+}
+function hlShell(text) {
+  return text.split('\n').map(line => {
+    if (/^\s*#/.test(line)) return '<span class="c">' + esc(line) + '</span>';
+    let out = esc(line);
+    out = out.replace(/&quot;[^&]*?&quot;/g, '<span class="vs">$&</span>');
+    out = out.replace(/'[^']*'/g, '<span class="vs">$&</span>');
+    out = out.replace(/(\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*)/g, '<span class="k">$1</span>');
+    return out;
+  }).join('\n');
+}
+
+/* =====================================================================
+   渲染
+===================================================================== */
+function applyMarksLike(v) {
+  document.querySelectorAll('input, select, textarea').forEach(e => e.classList.remove('bad', 'warnv'));
+  document.querySelectorAll('.msg').forEach(m => { m.textContent = ''; m.className = 'msg'; });
+  Object.keys(v.marks).forEach(id => {
+    const e = $(id);
+    if (e && (e.tagName === 'INPUT' || e.tagName === 'SELECT')) e.classList.add(v.marks[id] === 'err' ? 'bad' : 'warnv');
+  });
+  Object.keys(v.msgs).forEach(id => {
+    const m = $('m_' + id);
+    if (m) {
+      const it = v.msgs[id];
+      m.textContent = (it.lvl === 'err' ? '✖ ' : '⚠ ') + it.txt;
+      m.className = 'msg ' + it.lvl;
+    }
+  });
+}
+
+/* 校验结果重建后恢复「当前定位项」的标记 */
+function restoreJumpMark() {
+  const items = jumpTargets();
+  if (!items.length || _jumpCursor < 0) { markCurJump(null); return; }
+  const it = items[_jumpCursor];
+  if (!it || it.getAttribute('data-tgt') !== _jumpLastTgt) {
+    /* 刚跳转的那一处已被修好或消失：游标归零，下次点击从第一处重新开始，避免漏跳 */
+    _jumpCursor = -1; _jumpLastTgt = '';
+    markCurJump(null);
+    return;
+  }
+  markCurJump(it);
+}
+
+function renderCheck(v) {
+  const icon = { err: '✖', warn: '⚠', ok: '✓', info: 'ⓘ' };
+  const html = v.items.map(it => {
+    const jump = it.tgt ? ' jumpable' : '';
+    const attr = it.tgt ? ' data-tgt="' + esc(it.tgt) + '"' : '';
+    return '<div class="chk-item ' + it.lvl + jump + '"' + attr + '><span class="sev">' + icon[it.lvl] + '</span>' +
+      '<div class="body">' + esc(it.msg) +
+      (it.where ? '<div class="where">' + esc(it.where) + '</div>' : '') + '</div>' +
+      (it.tgt ? '<span class="jump-hint" title="点击定位到对应设置项">定位 →</span>' : '') + '</div>';
+  }).join('');
+  $('checkList').innerHTML = html || '<div class="chk-item ok"><span class="sev">✓</span><div class="body">未发现问题。</div></div>';
+  restoreJumpMark();
+}
+
+/* 闪烁提示：给节点加一次性高亮动画 */
+function pulse(node, cls) {
+  if (!node) return;
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  clearTimeout(node._pulseT);
+  node._pulseT = setTimeout(() => node.classList.remove(cls), 2600);
+}
+
+/* 定位到校验项对应的设置项：展开卡片 → 平滑滚动 → 高亮并聚焦 */
+function jumpTo(tgtId, note) {
+  const el = $(tgtId);
+  if (!el) { toast('未找到对应的设置项，请手动检查', 'err'); return; }
+  const isList = tgtId.indexOf('lst_') === 0;
+  const card = el.closest ? el.closest('.card') : null;
+  if (card && card.classList.contains('closed')) card.classList.remove('closed');
+  const scrollNode = isList ? (card || el) : el;
+  requestAnimationFrame(() => {
+    try { scrollNode.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    catch (e) { scrollNode.scrollIntoView(); }
+  });
+  if (card) pulse(card, 'flash');
+  if (!isList) pulse(el, 'flash');
+  else pulse(el, 'flash-soft');
+  if (!isList && el.matches && el.matches('input, select, textarea')) {
+    setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 320);
+  }
+  const t = card ? card.querySelector('.card-title') : null;
+  toast('已定位到「' + (t ? t.textContent.trim() : '对应设置项') + '」' + (note || ''), 'ok');
+}
+
+/* =====================================================================
+   顶部状态提示点击：依次循环定位到下一处需修改的设置项
+   （等价于反复点击校验列表里的「定位 →」，点完最后一处回到第一处）
+===================================================================== */
+let _jumpCursor = -1;
+let _jumpLastTgt = '';   /* 上一次跳转的目标 id，用于判断该处是否已被修好 */
+
+function jumpTargets() {
+  const cl = $('checkList');
+  if (!cl) return [];
+  return Array.prototype.slice.call(cl.querySelectorAll('.chk-item[data-tgt]'));
+}
+
+function markCurJump(item) {
+  const cl = $('checkList');
+  if (!cl) return;
+  Array.prototype.slice.call(cl.querySelectorAll('.chk-item.cur'))
+    .forEach(x => x.classList.remove('cur'));
+  if (item) item.classList.add('cur');
+}
+
+function jumpReset() {
+  _jumpCursor = -1;
+  _jumpLastTgt = '';
+  markCurJump(null);
+}
+
+function jumpNext() {
+  const items = jumpTargets();
+  if (!items.length) { toast('当前没有可定位的设置项', 'err'); return; }
+  _jumpCursor = (_jumpCursor + 1) % items.length;
+  const item = items[_jumpCursor];
+  _jumpLastTgt = item.getAttribute('data-tgt');
+  markCurJump(item);
+  jumpTo(_jumpLastTgt,
+    '（第 ' + (_jumpCursor + 1) + '/' + items.length + ' 处，再点顶部提示可跳下一处）');
+}
+
+/* 顶部状态区的事件绑定（状态区只建一次，绑一次即可） */
+function bindStatusJump() {
+  const g = $('vStat');
+  if (!g) return;
+  const fire = () => { if (g.classList.contains('clickable')) jumpNext(); };
+  g.addEventListener('click', fire);
+  g.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    fire();
+  });
+}
+
+function updateChip(v) {
+  const c = $('vChip'), d = $('syncDot'), g = $('vStat'), j = $('vJump');
+  if (v.errs) {
+    c.className = 'vstatus err';
+    c.textContent = '✖ ' + v.errs + ' 项错误' + (v.warns ? ' · ' + v.warns + ' 提醒' : '');
+    if (d) d.classList.add('dirty');
+  } else if (v.warns) {
+    c.className = 'vstatus warn';
+    c.textContent = '⚠ ' + v.warns + ' 项提醒';
+    if (d) d.classList.remove('dirty');
+  } else {
+    c.className = 'vstatus ok';
+    c.textContent = '✓ 校验通过';
+    if (d) d.classList.remove('dirty');
+  }
+  /* 有可定位的条目时，顶部状态区才可点击：点击依次循环跳到下一处需修改的设置项 */
+  const n = (v.items || []).filter(it => it && it.tgt).length;
+  if (j) j.hidden = (n === 0);
+  if (g) {
+    g.classList.toggle('clickable', n > 0);
+    g.title = n > 0
+      ? '配置校验状态：共 ' + n + ' 处可定位，点击跳转到下一处需修改的设置项（可反复点击依次循环）'
+      : '配置校验状态';
+  }
+  if (n === 0) jumpReset();
+}
+
+function formToConfig() {
+  _edited.cfg = null; _edited.dep = null;
+  const v = validate();
+  applyMarksLike(v);
+  updateChip(v);
+  renderCheck(v);
+  if (_tab !== 'chk') renderOutput();
+}
+
+function getRaw() {
+  if (_mode === 'edit') {
+    const ta = $('editTa');
+    if (ta && ta.dataset.tab === _tab && ta.value) return ta.value;
+  }
+  if (_edited[_tab]) return _edited[_tab];
+  return _tab === 'cfg' ? buildConfig() : buildDeploy();
+}
+
+function renderOutput() {
+  const btnParse = $('btnParse');
+  const ePrev = $('modePreview'), eEdit = $('modeEdit'), eChk = $('modeCheck');
+
+  if (_tab === 'chk') {
+    $('rTitle').textContent = '校验结果';
+    if (btnParse) btnParse.style.display = 'none';
+    ePrev.style.display = 'none'; eEdit.style.display = 'none'; eChk.style.display = 'flex';
+    return;
+  }
+  eChk.style.display = 'none';
+  $('rTitle').textContent = (_tab === 'cfg')
+    ? (g('f_instance_name') || 'default') + '.conf（config.toml）'
+    : '一键部署脚本';
+  const isEdit = (_mode === 'edit');
+  if (btnParse) btnParse.style.display = (isEdit && _tab === 'cfg') ? '' : 'none';
+  ePrev.style.display = isEdit ? 'none' : 'flex';
+  eEdit.style.display = isEdit ? 'flex' : 'none';
+  $('btnPreview').classList.toggle('active', !isEdit);
+  $('btnEdit').classList.toggle('active', isEdit);
+
+  const text = getRaw();
+  if (isEdit) {
+    const ta = $('editTa');
+    if (ta.dataset.tab !== _tab) { ta.value = text; ta.dataset.tab = _tab; }
+  } else {
+    $('previewCode').innerHTML = (_tab === 'cfg') ? hlTOML(text) : hlShell(text);
+  }
+}
+
+function switchTab(t) {
+  _tab = t;
+  [['tabCfg', 'cfg'], ['tabDep', 'dep'], ['tabChk', 'chk']].forEach(p => {
+    const el = $(p[0]);
+    if (el) el.classList.toggle('active', p[1] === t);
+  });
+  renderOutput();
+}
+function setMode(m) {
+  if (_tab === 'chk') return;
+  _mode = m;
+  renderOutput();
+}
+function onEditInput() {
+  const ta = $('editTa');
+  ta.dataset.tab = _tab;
+  _edited[_tab] = ta.value;
+  const d = $('syncDot');
+  if (d) d.classList.add('dirty');
+}
+
+/* =====================================================================
+   反向解析：编辑后的 TOML 回填表单
+===================================================================== */
+function stripComment(s) {
+  let q = false, out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '"' && s[i - 1] !== '\\') q = !q;
+    if (ch === '#' && !q) break;
+    out += ch;
+  }
+  return out;
+}
+function parseVal(v) {
+  v = v.trim();
+  if (/^"(?:[^"\\]|\\.)*"/.test(v)) {
+    const m = v.match(/^"([\s\S]*)"/);
+    return m ? m[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\') : v;
+  }
+  if (v === 'true' || v === 'false') return (v === 'true');
+  if (/^[-+]?\d+$/.test(v)) return parseInt(v, 10);
+  if (v.charAt(0) === '[') {
+    const inner = v.replace(/^\[/, '').replace(/\]\s*$/, '');
+    return splitList(inner).map(x => x.replace(/^"/, '').replace(/"$/, '')).filter(Boolean);
+  }
+  if (/^\d+\.\d+$/.test(v)) return parseFloat(v);
+  return v;
+}
+function parseConfig(text) {
+  const st = { flags: {}, network_identity: {}, vpn_portal_config: {} };
+  let cur = null, obj = null, pending = null, pendingObj = null, buf = '';
+  text.split(/\r?\n/).forEach(raw => {
+    if (pending !== null) {
+      buf += ' ' + stripComment(raw).trim();
+      if (/\]\s*$/.test(buf)) {
+        const m2 = buf.match(/^([A-Za-z0-9_.-]+)\s*=\s*([\s\S]*)$/);
+        if (m2 && pendingObj) pendingObj[m2[1]] = parseVal(m2[2]);
+        pending = null; pendingObj = null; buf = '';
+      }
+      return;
+    }
+    const line = stripComment(raw).trim();
+    if (!line) return;
+    let m;
+    if ((m = line.match(/^\[\[([A-Za-z0-9_.-]+)\]\]$/))) {
+      cur = m[1]; obj = {};
+      if (['peer', 'proxy_network', 'port_forward'].indexOf(cur) >= 0) { (st[cur] = st[cur] || []).push(obj); }
+      else { st[cur] = obj; }
+      return;
+    }
+    if ((m = line.match(/^\[([A-Za-z0-9_.-]+)\]$/))) { cur = m[1]; obj = (st[cur] = st[cur] || {}); return; }
+    if ((m = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*([\s\S]*)$/))) {
+      const key = m[1], val = m[2].trim();
+      if (val.charAt(0) === '[' && !/\]\s*$/.test(val)) {
+        pending = key;
+        pendingObj = (cur && obj) ? obj : (st.top = st.top || {});
+        buf = line;
+        return;
+      }
+      if (cur && obj) obj[key] = parseVal(val);
+      else { st.top = st.top || {}; st.top[key] = parseVal(val); }
+    }
+  });
+  return st;
+}
+
+const FLAGMAP = [
+  ['default_protocol', 'f_default_protocol', 'text'],
+  ['dev_name', 'f_dev_name', 'text'],
+  ['mtu', 'f_mtu', 'text'],
+  ['multi_thread_count', 'f_multi_thread_count', 'text'],
+  ['quic_listen_port', 'f_quic_listen_port', 'text'],
+  ['foreign_relay_bps_limit', 'f_foreign_relay_bps_limit', 'text'],
+  ['compression', 'f_compression', 'text'],
+  ['tld_dns_zone', 'f_tld_dns_zone', 'text'],
+  ['relay_network_whitelist', 'f_relay_network_whitelist', 'text'],
+  ['foreign_network_whitelist', 'f_foreign_network_whitelist', 'text'],
+  ['enable_encryption', 'f_enc', 'boolInv'],
+  ['enable_ipv6', 'f_enable_ipv6', 'boolInv'],
+  ['no_tun', 'f_no_tun', 'bool'],
+  ['use_smoltcp', 'f_smoltcp', 'bool'],
+  ['proxy_forward_by_system', 'f_proxy_forward', 'bool'],
+  ['multi_thread', 'f_multi_thread', 'bool'],
+  ['bind_device', 'f_bind_device', 'bool'],
+  ['latency_first', 'f_latency_first', 'bool'],
+  ['enable_exit_node', 'f_enable_exit_node', 'bool'],
+  ['disable_p2p', 'f_disable_p2p', 'bool'],
+  ['p2p_only', 'f_p2p_only', 'bool'],
+  ['need_p2p', 'f_need_p2p', 'bool'],
+  ['lazy_p2p', 'f_lazy_p2p', 'bool'],
+  ['disable_udp_hole_punching', 'f_disable_udp_hole', 'bool'],
+  ['disable_tcp_hole_punching', 'f_disable_tcp_hole', 'bool'],
+  ['disable_sym_hole_punching', 'f_disable_sym_hole', 'bool'],
+  ['relay_all_peer_rpc', 'f_relay_all_peer_rpc', 'bool'],
+  ['private_mode', 'f_private_mode', 'bool'],
+  ['disable_upnp', 'f_disable_upnp', 'bool'],
+  ['accept_dns', 'f_accept_dns', 'bool'],
+  ['manual_routes', 'f_manual_routes', 'bool'],
+  ['enable_udp_broadcast_relay', 'f_udp_broadcast_relay', 'bool'],
+  ['enable_kcp_proxy', 'f_enable_kcp_proxy', 'bool'],
+  ['disable_kcp_input', 'f_disable_kcp_input', 'bool'],
+  ['disable_relay_kcp', 'f_disable_relay_kcp', 'bool'],
+  ['enable_relay_foreign_network_kcp', 'f_enable_relay_foreign_network_kcp', 'bool'],
+  ['enable_quic_proxy', 'f_enable_quic_proxy', 'bool'],
+  ['disable_quic_input', 'f_disable_quic_input', 'bool']
+];
+
+function parseToForm() {
+  if (_tab !== 'cfg') { toast('「解析到表单」只在配置文件标签下可用', 'err'); return; }
+  const text = $('editTa').value;
+  if (!text) { toast('编辑框为空', 'err'); return; }
+  const st = parseConfig(text);
+  const set = (id, v) => { const e = $(id); if (e) e.value = v; };
+  const t = st.top || {}, ns = st.network_identity || {}, vp = st.vpn_portal_config || {}, f = st.flags || {};
+  const known = ['instance_name', 'instance_id', 'hostname', 'dhcp', 'ipv4', 'ipv6', 'listeners',
+    'mapped_listeners', 'exit_nodes', 'rpc_portal', 'rpc_portal_whitelist', 'tcp_whitelist',
+    'udp_whitelist', 'routes', 'socks5_proxy'];
+  let unknown = 0;
+  Object.keys(f).forEach(k => { if (!FLAGMAP.some(r => r[0] === k)) unknown++; });
+  Object.keys(t).forEach(k => { if (known.indexOf(k) < 0) unknown++; });
+
+  set('f_instance_name', t.instance_name || 'default');
+  set('f_instance_id', t.instance_id || '');
+  set('f_hostname', t.hostname || '');
+  if ($('f_dhcp')) $('f_dhcp').checked = (t.dhcp === true);
+  set('f_ipv4', t.ipv4 || '');
+  set('f_ipv6', t.ipv6 || '');
+  set('f_rpc_portal', t.rpc_portal || '');
+  set('f_rpc_whitelist', (t.rpc_portal_whitelist || []).join(','));
+  set('f_tcp_whitelist', (t.tcp_whitelist || []).join(','));
+  set('f_udp_whitelist', (t.udp_whitelist || []).join(','));
+  if (t.socks5_proxy) set('f_socks5', String(t.socks5_proxy).replace(/^socks5:\/\//, '').split(':').pop());
+  set('f_network_name', ns.network_name || '');
+  set('f_network_secret', ns.network_secret || '');
+  set('f_vpn_cidr', vp.client_cidr || '');
+  set('f_vpn_wg', vp.wireguard_listen || '');
+
+  clearRows('lst_listeners'); clearRows('lst_peers'); clearRows('lst_proxies');
+  clearRows('lst_exits'); clearRows('lst_portfw'); clearRows('lst_mapped'); clearRows('lst_routes');
+  const lis = t.listeners || [];
+  lis.forEach(u => {
+    const m = String(u).match(/^(tcp|udp|ws|wss|wg|quic):\/\/([^:]+):(\d+)/);
+    if (m) addListener(m[1], m[2], m[3].replace(/\/$/, '')); else unknown++;
+  });
+  refreshListenerSelects();   // 回填后重建协议下拉，并同步「添加监听器」按钮可用状态
+  if ($('f_no_listener')) $('f_no_listener').checked = (lis.length === 0);
+  (t.mapped_listeners || []).forEach(u => addMapped(u));
+  (t.exit_nodes || []).forEach(u => addExit(u));
+  (t.routes || []).forEach(c => addRoute(c));
+  (st.peer || []).forEach(p => { if (p.uri) addPeer(p.uri); else unknown++; });
+  (st.proxy_network || []).forEach(p => { if (p.cidr) addProxy(p.cidr); else unknown++; });
+  (st.port_forward || []).forEach(p => {
+    if (p.bind_addr && p.dst_addr) addPortFwd(p.bind_addr, p.dst_addr, p.proto || 'tcp'); else unknown++;
+  });
+
+  FLAGMAP.forEach(row => {
+    const k = row[0], id = row[1], type = row[2];
+    if (!(k in f)) return;
+    const e = $(id); if (!e) return;
+    if (type === 'bool') e.checked = (f[k] === true);
+    else if (type === 'boolInv') e.checked = !(f[k] === false);
+    else e.value = f[k];
+  });
+
+  /* 中继白名单开关：配置里写了这一项（含空串）即视为启用 */
+  setChk('f_relay_whitelist_on', ('relay_network_whitelist' in f));
+  syncRelayWlUI();
+
+  _edited.cfg = null;
+  _mode = 'preview';
+  jumpReset();
+  formToConfig();
+  renderOutput();
+  toast('已回填表单' + (unknown ? '（' + unknown + ' 处未识别项已忽略）' : ''), unknown ? 'err' : 'ok');
+}
+
+/* =====================================================================
+   预设 / 随机密钥
+===================================================================== */
+function set(id, v) { const e = $(id); if (e) e.value = v; }
+function setChk(id, v) { const e = $(id); if (e) e.checked = !!v; }
+
+/* 加密传输与 MTU 联动：开启加密＝1360，关闭＝1380（此后用户仍可手动改，不会被再次覆盖） */
+function onEncChange() {
+  set('f_mtu', gb('f_enc') ? '1360' : '1380');
+  formToConfig();
+}
+
+/* 中继网络白名单：关闭＝官方默认（为所有网络转发）；打开＝按列表限定（列表为空则不转发任何网络） */
+function syncRelayWlUI() {
+  const on = gb('f_relay_whitelist_on');
+  const inp = $('f_relay_network_whitelist');
+  const fld = $('fldRelayWl');
+  if (inp) inp.disabled = !on;
+  if (fld && fld.classList) fld.classList.toggle('wl-off', !on);
+}
+function onRelayWlToggle() { syncRelayWlUI(); formToConfig(); }
+
+/* fail2ban：总开关关闭时把参数与 sshd 选项一并置灰；数值仍保留，重开即恢复 */
+const F2B_FIELDS = ['f_f2b_ssh', 'f_f2b_maxretry', 'f_f2b_findtime', 'f_f2b_bantime', 'f_f2b_banaction', 'f_f2b_ignoreip'];
+function syncF2bUI() {
+  const on = gb('f_f2b_on');
+  F2B_FIELDS.forEach(id => { const e = $(id); if (e) e.disabled = !on; });
+}
+function onF2bToggle() { syncF2bUI(); formToConfig(); }
+
+/* 快速预设高亮：标记当前选中的预设 */
+function markPreset(kind) {
+  if (!document.querySelectorAll) return;
+  const all = document.querySelectorAll('.preset-btn[data-preset]');
+  if (!all) return;
+  Array.prototype.forEach.call(all, function (b) {
+    if (!b || !b.classList) return;
+    b.classList.toggle('active', b.getAttribute('data-preset') === kind);
+  });
+}
+const ALL_TOGGLES = ['f_enc', 'f_enable_ipv6', 'f_no_tun', 'f_smoltcp', 'f_proxy_forward', 'f_multi_thread',
+  'f_latency_first', 'f_enable_exit_node', 'f_disable_p2p', 'f_p2p_only', 'f_need_p2p', 'f_lazy_p2p',
+  'f_disable_udp_hole', 'f_disable_tcp_hole', 'f_disable_sym_hole', 'f_relay_all_peer_rpc', 'f_private_mode',
+  'f_disable_upnp', 'f_bind_device', 'f_enable_kcp_proxy', 'f_disable_kcp_input', 'f_disable_relay_kcp',
+  'f_enable_relay_foreign_network_kcp', 'f_enable_quic_proxy', 'f_disable_quic_input', 'f_accept_dns',
+  'f_manual_routes', 'f_udp_broadcast_relay', 'f_no_listener', 'f_relay_whitelist_on'];
+
+function applyPreset(kind) {
+  clearRows('lst_listeners'); clearRows('lst_peers'); clearRows('lst_proxies');
+  clearRows('lst_exits'); clearRows('lst_portfw'); clearRows('lst_mapped'); clearRows('lst_routes');
+  if (kind === 'relay') {
+    ALL_TOGGLES.forEach(id => setChk(id, false));
+    setChk('f_enc', true); setChk('f_enable_ipv6', true);
+    set('f_instance_name', 'relay'); set('f_hostname', 'cloud-relay');
+    set('f_dhcp', ''); setChk('f_dhcp', false); set('f_ipv4', '10.144.144.1/24');
+    set('f_dev_name', 'easytier');
+    addListener('tcp', '0.0.0.0', '11010');
+    addListener('udp', '0.0.0.0', '11010');
+    addListener('wg', '0.0.0.0', '11011');
+    if (!g('f_network_name')) set('f_network_name', 'mynet');
+    set('f_rpc_portal', '127.0.0.1:15888');
+  } else if (kind === 'private') {
+    ALL_TOGGLES.forEach(id => setChk(id, false));
+    setChk('f_enc', true); setChk('f_enable_ipv6', true);
+    set('f_instance_name', 'private'); set('f_hostname', 'private-node');
+    setChk('f_dhcp', false); set('f_ipv4', '10.144.144.1/24');
+    set('f_dev_name', 'easytier');
+    addListener('tcp', '0.0.0.0', '11010');
+    addListener('udp', '0.0.0.0', '11010');
+    if (!g('f_network_name')) set('f_network_name', 'mynet');
+    set('f_rpc_portal', '127.0.0.1:15888');
+  } else if (kind === 'client') {
+    /* 客户端模式：只加入别人的网络，不对外监听，靠 DHCP 拿虚拟 IP，连到对端即可 */
+    ALL_TOGGLES.forEach(id => setChk(id, false));
+    setChk('f_enc', true); setChk('f_enable_ipv6', true); setChk('f_no_listener', true);
+    set('f_instance_name', 'client'); set('f_hostname', 'client');
+    setChk('f_dhcp', true); set('f_ipv4', '');
+    set('f_dev_name', 'easytier');
+    addPeer('tcp://public.easytier.top:11010');
+    if (!g('f_network_name')) set('f_network_name', 'mynet');
+    set('f_rpc_portal', '127.0.0.1:15888');
+  } else if (kind === 'forward') {
+    ALL_TOGGLES.forEach(id => setChk(id, false));
+    setChk('f_enc', true); setChk('f_enable_ipv6', true); setChk('f_no_tun', true);
+    set('f_instance_name', 'forwarder'); set('f_hostname', 'forwarder');
+    setChk('f_dhcp', false); set('f_ipv4', '');
+    set('f_dev_name', 'easytier');
+    addListener('tcp', '0.0.0.0', '11010');
+    addListener('udp', '0.0.0.0', '11010');
+    addProxy('192.168.1.0/24');
+    if (!g('f_network_name')) set('f_network_name', 'mynet');
+  } else {
+    ALL_TOGGLES.forEach(id => setChk(id, false));
+    setChk('f_enc', true); setChk('f_enable_ipv6', true);
+    ['f_instance_name', 'f_instance_id', 'f_hostname', 'f_ipv4', 'f_ipv6', 'f_dev_name', 'f_mtu',
+     'f_network_name', 'f_network_secret', 'f_socks5', 'f_vpn_cidr', 'f_vpn_wg', 'f_udp_whitelist',
+     'f_tcp_whitelist', 'f_relay_network_whitelist', 'f_foreign_network_whitelist',
+     'f_multi_thread_count', 'f_quic_listen_port', 'f_foreign_relay_bps_limit'].forEach(id => set(id, ''));
+    set('f_instance_name', 'default');
+    setChk('f_dhcp', true);
+    set('f_rpc_portal', '127.0.0.1:15888');
+    set('f_rpc_whitelist', '127.0.0.1,127.0.0.0/8,::1/128');
+    set('f_compression', 'none'); set('f_default_protocol', ''); set('f_tld_dns_zone', '');
+    setChk('f_f2b_on', false); setChk('f_f2b_ssh', false);
+    set('f_f2b_maxretry', '3'); set('f_f2b_findtime', '600'); set('f_f2b_bantime', '3600');
+    set('f_f2b_banaction', 'auto'); set('f_f2b_ignoreip', '127.0.0.1/8 ::1');
+    addListener('tcp', '0.0.0.0', '11010');
+    addListener('udp', '0.0.0.0', '11010');
+  }
+  /* 公网中继：不写 relay_network_whitelist，保持官方默认——任何网络都能借本节点转发 */
+  if (kind === 'relay') {
+    setChk('f_relay_whitelist_on', false);
+    set('f_relay_network_whitelist', '');
+  }
+  /* 私有模式：仅服务本网络——只开启 private_mode，不启用中继网络白名单（保持官方默认） */
+  if (kind === 'private') {
+    setChk('f_private_mode', true);
+    setChk('f_relay_whitelist_on', false);
+    set('f_relay_network_whitelist', '');
+  }
+  /* fail2ban 跟随节点角色：对外监听的服务端 / 中继自动开启，纯客户端自动关闭 */
+  if (kind === 'relay' || kind === 'private' || kind === 'forward') setChk('f_f2b_on', true);
+  else if (kind === 'client') setChk('f_f2b_on', false);
+  /* MTU 跟随加密状态给出建议默认值（之后用户仍可手动修改） */
+  set('f_mtu', gb('f_enc') ? '1360' : '1380');
+  syncRelayWlUI();
+  syncF2bUI();
+  _edited.cfg = null; _edited.dep = null;
+  _mode = 'preview';
+  jumpReset();
+  formToConfig();
+  renderOutput();
+  markPreset(kind);
+  toast(kind === 'clear' ? '已清空，回到默认起点'
+      : kind === 'client' ? '已套用客户端预设：请把对端地址换成你的服务器，并填入网络密钥'
+      : '已套用预设', 'ok');
+}
+function genSecret() {
+  const chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  const buf = new Uint32Array(16);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else for (let i = 0; i < 16; i++) buf[i] = Math.floor(Math.random() * 4294967296);
+  for (let i = 0; i < 16; i++) s += chars[buf[i] % chars.length];
+  set('f_network_secret', s);
+  formToConfig();
+  toast('已生成随机密钥，记得同步给其他节点', 'ok');
+}
+
+/* =====================================================================
+   复制 / 下载 / Toast
+===================================================================== */
+function copyOut() {
+  if (_tab === 'chk') { toast('校验结果无需复制', 'err'); return; }
+  const text = getRaw();
+  const done = () => toast('已复制到剪贴板', 'ok');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else { fallbackCopy(text, done); }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动选择文本', 'err'); }
+  document.body.removeChild(ta);
+}
+function downloadOut() {
+  if (_tab === 'chk') { toast('校验结果无需下载', 'err'); return; }
+  const inst = g('f_instance_name') || 'default';
+  const name = (_tab === 'cfg') ? (inst + '.conf') : ('deploy-easytier-' + inst + '.sh');
+  const blob = new Blob([getRaw()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 300);
+  toast('已下载 ' + name, 'ok');
+}
+function toast(msg, type) {
+  const c = $('toasts');
+  const d = document.createElement('div');
+  d.className = 'toast' + (type ? ' ' + type : '');
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => { d.classList.add('bye'); setTimeout(() => d.remove(), 250); }, 2400);
+}
+
+/* =====================================================================
+   初始化
+===================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme:dark)');
+    if (mq.addEventListener) mq.addEventListener('change', applyTheme);
+    else if (mq.addListener) mq.addListener(applyTheme);
+  }
+  addListener('tcp', '0.0.0.0', '11010');
+  addListener('udp', '0.0.0.0', '11010');
+  addPeer('tcp://public.easytier.top:11010');
+  setChk('f_no_listener', true);
+  set('f_network_name', 'mynet');
+  set('f_mtu', gb('f_enc') ? '1360' : '1380');
+  syncRelayWlUI();
+  syncF2bUI();
+  onVersionChange();
+  bindCheckJump();
+  bindStatusJump();
+  formToConfig();
+  renderOutput();
+});
+
+/* 校验结果点击定位：结果列表每次重建，用事件委托绑定一次即可 */
+function bindCheckJump() {
+  const cl = $('checkList');
+  if (!cl) return;
+  cl.addEventListener('click', e => {
+    const item = e.target.closest ? e.target.closest('.chk-item[data-tgt]') : null;
+    if (item) jumpTo(item.getAttribute('data-tgt'));
+  });
+  cl.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const item = e.target.closest ? e.target.closest('.chk-item[data-tgt]') : null;
+    if (!item) return;
+    e.preventDefault();
+    jumpTo(item.getAttribute('data-tgt'));
+  });
+}
+</script>
+</body>
+</html>
