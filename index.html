@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a80f0'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-<title>EasyTier 配置文件生成器 · 离线版</title>
+<title>EasyTier 配置文件生成器</title>
 <style>
 /* ===== Reset & Theme Variables ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -535,7 +535,6 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
 <header class="hdr">
   <div class="hdr-logo">
     EasyTier 配置文件生成器
-    <span class="ver-badge">离线可用 · v2.6 / v2.7</span>
   </div>
   <div class="hdr-sep"></div>
   <div class="vstat" id="vStat" role="button" tabindex="0" aria-label="配置校验状态，可点击定位到需修改处" title="配置校验状态">
@@ -738,8 +737,6 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           添加监听器<span id="add_listener_note" class="addnote"></span>
         </button>
-        <span class="hint">同一个协议只能添加一条：新增时按 quic → tcp → udp → ws → wg → wss 的顺序，自动从「尚未添加的协议」里挑一个填进去，下拉列表也只列出还没被占用的协议名（quic 排在下拉最前）；六种协议全部添加后，按钮会置灰不可再点。</span>
-        <span class="hint">端口规则：TCP 与 UDP 端口号互不影响，可共用同一个端口（官方默认 tcp 与 udp 都监听 11010）；但同为 TCP 的 tcp/ws/wss、同为 UDP 的 udp/wg/quic 必须各用不同端口，否则会报「地址已被占用」。省端口的常用搭配：tcp 11010 + udp 11010；ws 11011 + wg 11011；wss 11012 + quic 11012。</span>
       </div>
     </div>
 
@@ -1140,7 +1137,6 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <div class="field">
             <label class="fl">GitHub 加速前缀</label>
             <input type="text" id="f_dep_ghproxy" value="https://ghproxy.net/" oninput="formToConfig()">
-            <span class="hint">下载始终先直连 GitHub；直连失败才用此前缀，再失败自动取 git.mxg.pub 的加速列表逐个重试。留空则只走列表。</span>
           </div>
           <div class="field">
             <label class="fl">配置文件保存路径</label>
@@ -1264,7 +1260,6 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
     </div>
 
     <div class="editor-wrap" id="modeCheck" style="display:none">
-      <div class="chk-tip">点击带「定位 →」的条目，会自动展开并定位到左侧对应的设置项，改完即回到这里继续对照；也可以直接点页面顶部的校验状态提示，每点一次依次跳到下一处需修改项，跳到末尾会自动循环回第一处。</div>
       <div class="preview-wrap">
         <div class="chk-list" id="checkList"></div>
       </div>
@@ -1529,7 +1524,7 @@ function buildConfig() {
 
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('# EasyTier 配置文件（config.toml）');
-  ln('# 由「EasyTier 配置文件生成器」离线生成，字段取自官方文档与官方默认配置');
+  ln('# 由「EasyTier 配置文件生成器」字段取自官方文档与官方默认配置');
   ln('# 启动： easytier-core -c <本文件>');
   ln('# 自检： easytier-core --check-config --config-file <本文件>');
   ln('# 文档： https://easytier.cn/guide/network/configurations.html');
@@ -1740,7 +1735,7 @@ function buildDeploy() {
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('# EasyTier 一键部署脚本（Linux 服务器）');
   ln('# 实例名：' + inst + '   配置文件：' + conf);
-  ln('# 由「EasyTier 配置文件生成器」离线生成');
+  ln('# 由「EasyTier 配置文件生成器」');
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('set -e');
   ln('');
