@@ -39,6 +39,8 @@
   --left-w:        680px;
   --ease:          cubic-bezier(.4,0,.2,1);
   --code-comment:  #6e7d9a;
+  --code-true:     #15803d;
+  --code-false:    #dc2626;
   color-scheme:     light;
 }
 
@@ -61,6 +63,8 @@
     --sh-lg:       0 6px 28px rgba(0,0,0,0.5);
     --accent-glow: rgba(74,128,240,0.2);
     --code-comment:#52607d;
+    --code-true:   #4ade80;
+    --code-false:  #f87171;
     color-scheme: dark;
   }
 }
@@ -82,6 +86,8 @@
     --sh-lg:       0 6px 28px rgba(0,0,0,0.5);
     --accent-glow: rgba(74,128,240,0.2);
     --code-comment:#52607d;
+    --code-true:   #4ade80;
+    --code-false:  #f87171;
     color-scheme: dark;
 }
 
@@ -263,6 +269,8 @@ select {
 
 /* Multi-list */
 .mlist { display:flex; flex-direction:column; gap:5px; }
+.mlist.lis-off { opacity:.5; }
+.mlist.lis-off input, .mlist.lis-off select { pointer-events:none; }
 .mitem {
   display:flex; gap:5px; align-items:center;
   animation: fadeIn .16s var(--ease);
@@ -360,17 +368,42 @@ select {
 }
 .preview-code {
   font-family:var(--mono); font-size:0.79rem; line-height:1.75;
-  white-space:pre; word-break:break-all; min-height:100%;
+  min-height:100%;
 }
-/* Syntax */
-.c  { color:var(--code-comment); } /* comment */
-.k  { color:#4a80f0; } /* key */
-.vs { color:#10b981; } /* string val */
-.vn { color:#f59e0b; } /* number val */
-.vb { color:#e879f9; } /* bool val */
-.va { color:#94a3b8; } /* array val */
-.sec{ color:#a78bfa; font-weight:700; } /* [section] */
-.eq { color:var(--text-muted); }
+/* ── 统一代码配色：配置文件（TOML）与一键部署脚本（Bash）共用同一套 token ── */
+.c   { color:var(--code-comment); font-style:italic; }  /* 注释 */
+.k   { color:#4a80f0; }                                  /* TOML 键名 */
+.fn  { color:#38bdf8; }                                  /* Bash 命令名 */
+.kv  { color:#60a5fa; }                                  /* Bash 变量 */
+.kf  { color:#c084fc; }                                  /* Bash 选项 -x / --long */
+.kw  { color:#a78bfa; }                                  /* Bash 关键字 */
+.vs  { color:#10b981; }                                  /* 字符串 */
+.vn  { color:#f59e0b; }                                  /* 数字 */
+.vbT { color:var(--code-true);  font-weight:700; }       /* 布尔 true（开启） */
+.vbF { color:var(--code-false); font-weight:700; }       /* 布尔 false（关闭） */
+.va  { color:#94a3b8; }                                  /* 数组 / 标点 */
+.sec { color:#a78bfa; font-weight:700; }                 /* [section] / [[section]] */
+.eq  { color:var(--text-muted); }
+/* ── 行号与行结构：两种输出统一 ── */
+.code-line { display:flex; align-items:flex-start; min-height:1.3825rem; }
+.code-ln {
+  flex:0 0 3em; text-align:right; padding-right:.75em; margin-right:.9em;
+  color:var(--text-muted); opacity:.55; user-select:none;
+  border-right:1px solid var(--border); font-variant-numeric:tabular-nums;
+}
+.code-txt { flex:1 1 auto; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+/* ── 代码区底部状态条：两种输出统一 ── */
+.code-foot {
+  position:sticky; bottom:0; display:flex; align-items:center; gap:8px;
+  margin-top:10px; padding:6px 10px;
+  font-size:0.72rem; color:var(--text-muted);
+  background:var(--surface2); border-top:1px solid var(--border); border-radius:var(--r-sm);
+}
+.code-foot .lang {
+  color:var(--tag-text); background:var(--tag-bg); border-radius:99px;
+  padding:1px 8px; font-weight:700; letter-spacing:.02em;
+}
+.code-foot .sp { margin-left:auto; }
 
 /* sync indicator */
 .sync-dot {
@@ -727,10 +760,10 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
         <span class="caret">▾</span>
       </div>
       <div class="card-body">
-        <div class="tip">💡 作为公网中继/服务端时至少开放 TCP+UDP 11010；客户端可留空。协议写法：<code>tcp://0.0.0.0:11010</code>、<code>wg://0.0.0.0:11011</code>、<code>ws://0.0.0.0:11011/</code>。</div>
+        <div class="tip">💡 打开「监听地址」开关即按下表对外监听；作为公网中继/服务端时至少开放 TCP+UDP 11010，纯客户端可关闭开关并留空列表。协议写法：<code>tcp://0.0.0.0:11010</code>、<code>wg://0.0.0.0:11011</code>、<code>ws://0.0.0.0:11011/</code>。</div>
         <div class="sw-row">
-          <div><div class="tit">不监听任何端口</div><div class="sub">输出 <code>listeners = []</code>，仅主动连出（适合纯客户端）</div></div>
-          <label class="sw"><input type="checkbox" id="f_no_listener" onchange="formToConfig()"><span class="track"></span></label>
+          <div><div class="tit">监听地址</div><div class="sub">打开＝按下表对外监听（服务端 / 中继必需）；关闭＝输出 <code>listeners = []</code>，仅主动连出（纯客户端）</div></div>
+          <label class="sw"><input type="checkbox" id="f_listen" checked onchange="onListenToggle()"><span class="track"></span></label>
         </div>
         <div class="mlist" id="lst_listeners"></div>
         <span class="msg" id="m_lst_listeners"></span>
@@ -1246,6 +1279,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
     <div class="editor-wrap" id="modePreview">
       <div class="preview-wrap">
         <div class="preview-code" id="previewCode"></div>
+        <div class="code-foot" id="codeFoot"></div>
       </div>
     </div>
 
@@ -1510,7 +1544,7 @@ function buildConfig() {
   const ipv6    = g('f_ipv6');
   const nname   = g('f_network_name');
   const nsec    = g('f_network_secret');
-  const noLis   = gb('f_no_listener');
+  const noLis   = !gb('f_listen');
   const rpc     = g('f_rpc_portal');
   const rpcWL   = splitList(g('f_rpc_whitelist'));
   const tcpWL   = splitList(g('f_tcp_whitelist'));
@@ -1539,7 +1573,7 @@ function buildConfig() {
 
   ln('# ── 监听器 ──');
   if (noLis || !st.listeners.length) {
-    ln('# 不监听任何端口，只主动连接对等节点（纯客户端 / 内网节点）');
+    ln('# 未启用监听地址，只主动连接对等节点（纯客户端 / 内网节点）');
     ln('listeners = []');
   } else {
     ln('listeners = ' + arrLines(st.listeners));
@@ -1715,7 +1749,7 @@ function buildDeploy() {
   const toml   = buildConfig();
 
   const ports = [];
-  const lis = gb('f_no_listener') ? [] : st.listeners;
+  const lis = gb('f_listen') ? st.listeners : [];
   lis.forEach(u => {
     const m = u.match(/^([a-z]+):\/\/(.+):(\d+)\/?$/i);
     if (!m) return;
@@ -1902,7 +1936,7 @@ function buildDeploy() {
 
   ln('# ── 6/6 安全防护：fail2ban 自动封禁扫描 IP ───────────────────');
   if (!gb('f_f2b_on')) {
-    ln('# 未启用 fail2ban：纯客户端不对外监听，通常无需为此开启');
+    ln('# 未启用 fail2ban：如需自动封禁反复连接失败的扫描 IP，请在生成器里勾选后重新生成');
     ln('echo "==> 跳过 fail2ban（需要时在生成器里勾选「启用 fail2ban」后重新生成）"');
   } else {
     const fMr = g('f_f2b_maxretry') || '3';
@@ -2086,9 +2120,9 @@ function validate() {
   if (ipv6 && !RE_IPV6.test(ipv6)) add('err', 'ipv6 格式不正确，应形如 fd00::1/64。', 'f_ipv6', 'ipv6');
 
   /* 监听器 */
-  const noLis = gb('f_no_listener');
+  const noLis = !gb('f_listen');
   if (noLis && st.listeners.length)
-    add('warn', '勾了「不监听任何端口」但仍填了 ' + st.listeners.length + ' 条监听器，输出将使用 listeners = []。', 'lst_listeners', 'listeners');
+    add('warn', '关闭了「监听地址」开关，但仍填了 ' + st.listeners.length + ' 条监听器，输出将使用 listeners = []。', 'lst_listeners', 'listeners');
   const seen = {};
   const protoCnt = {};   // 协议 → 已出现的监听器条数，用于提示同协议多条
   const layer = {};   // 传输层 + 端口 → 已占用该端口的监听器，用于判断同层端口冲突
@@ -2178,7 +2212,7 @@ function validate() {
     else if (!/^[\w\-*.\u4e00-\u9fa5]+(\s+[\w\-*.\u4e00-\u9fa5]+)*$/.test(rw))
       add('warn', '中继白名单含可疑字符，只应写网络名、通配符 * 与英文空格。',
           'f_relay_network_whitelist', 'relay_network_whitelist');
-  } else if (st.listeners.length && !gb('f_no_listener') && !gb('f_private_mode')) {
+  } else if (st.listeners.length && gb('f_listen') && !gb('f_private_mode')) {
     add('warn', '中继白名单未启用：按官方默认，任何网络都能借本节点转发流量（公网共享中继正是如此，可忽略）。若本节点只想服务自己的网络，开启「私有模式」拒绝异网节点即可；或者打开本开关，填入只允许转发的网络名。',
         'f_relay_network_whitelist', 'relay_network_whitelist');
   }
@@ -2204,7 +2238,7 @@ function validate() {
 
   /* fail2ban 安全防护 */
   const f2b = gb('f_f2b_on');
-  const hasListen = !gb('f_no_listener') && st.listeners.length > 0;
+  const hasListen = gb('f_listen') && st.listeners.length > 0;
   if (f2b) {
     const mr = g('f_f2b_maxretry'), ft = g('f_f2b_findtime'), bt = g('f_f2b_bantime');
     if (!/^\d+$/.test(mr) || parseInt(mr, 10) < 1 || parseInt(mr, 10) > 100)
@@ -2240,35 +2274,116 @@ function validate() {
 /* =====================================================================
    高亮
 ===================================================================== */
-function hlTOML(text) {
-  return text.split('\n').map(line => {
-    if (/^\s*#/.test(line)) return '<span class="c">' + esc(line) + '</span>';
-    if (/^\s*\[\[?[A-Za-z0-9_.-]+\]\]?\s*$/.test(line)) return '<span class="sec">' + esc(line) + '</span>';
-    const m = line.match(/^([A-Za-z0-9_.-]+)(\s*)=(\s*)(.*)$/);
-    if (m) {
-      const v = m[4];
-      let cls = 'va';
-      if (/^"/.test(v)) cls = 'vs';
-      else if (/^true$|^false$/.test(v)) cls = 'vb';
-      else if (/^[-+]?\d+$/.test(v)) cls = 'vn';
-      return '<span class="k">' + esc(m[1]) + '</span><span class="eq"> = </span>' +
-             '<span class="' + cls + '">' + esc(v) + '</span>';
+/* 代码着色：配置文件（TOML）与一键部署脚本（Bash）共用同一套 token，统一输出带行号的代码块 */
+const SH_KW = ['if','then','else','elif','fi','for','while','until','do','done','case','esac','in',
+               'function','return','exit','break','continue','local','export','readonly','declare',
+               'source','shift','set','unset','trap','eval','exec','select','time'];
+const SH_KW_CMD = ['if','then','else','elif','while','until','do','time'];
+const SH_KWT  = new Set(SH_KW);
+const SH_KCT  = new Set(SH_KW_CMD);
+
+function cSpan(cls, s) { return '<span class="' + cls + '">' + esc(s) + '</span>'; }
+function codeBlock(lines, lineFn) {
+  let h = '';
+  for (let i = 0; i < lines.length; i++) {
+    h += '<div class="code-line"><span class="code-ln">' + (i + 1) + '</span>' +
+         '<span class="code-txt">' + lineFn(lines[i]) + '</span></div>';
+  }
+  return h;
+}
+/* 行内注释起点：跳过字符串内部，只在空白之后或行首认 # */
+function inlineHash(s) {
+  let q = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '\\') { i++; continue; }
+      if (c === q) q = '';
+      continue;
     }
-    if (/^\s*"(?:[^"\\]|\\.)*"(,?)\s*$/.test(line)) return '<span class="vs">' + esc(line) + '</span>';
-    if (/^\s*\[\s*$|^\s*\]\s*$/.test(line)) return '<span class="va">' + esc(line) + '</span>';
-    return esc(line);
-  }).join('\n');
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c === '#' && (i === 0 || /\s/.test(s[i - 1]))) return i;
+  }
+  return -1;
 }
-function hlShell(text) {
-  return text.split('\n').map(line => {
-    if (/^\s*#/.test(line)) return '<span class="c">' + esc(line) + '</span>';
-    let out = esc(line);
-    out = out.replace(/&quot;[^&]*?&quot;/g, '<span class="vs">$&</span>');
-    out = out.replace(/'[^']*'/g, '<span class="vs">$&</span>');
-    out = out.replace(/(\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*)/g, '<span class="k">$1</span>');
-    return out;
-  }).join('\n');
+
+function hlTomlLine(line) {
+  line = String(line).replace(/\r$/, '');
+  if (!line) return '';
+  const ind = line.match(/^[\t ]*/)[0];
+  const body = line.slice(ind.length);
+  const pre = esc(ind);
+  if (body[0] === '#') return pre + cSpan('c', body);
+  if (/^\[\[?[A-Za-z0-9_.-]+\]\]?$/.test(body)) return pre + cSpan('sec', body);
+
+  const m = body.match(/^([A-Za-z0-9_.-]+)([\t ]*=[\t ]*)(.*)$/);
+  if (m) {
+    const cut = inlineHash(m[3]);
+    const rest = (cut >= 0) ? m[3].slice(0, cut) : m[3];
+    const note = (cut >= 0) ? m[3].slice(cut) : '';
+    const vt = rest.replace(/[\t ]+$/, '');
+    let cls = 'va';
+    if (/^"/.test(vt)) cls = 'vs';
+    else if (vt === 'true' || vt === 'false') cls = (vt === 'true' ? 'vbT' : 'vbF');
+    else if (/^[-+]?[0-9]+$/.test(vt)) cls = 'vn';
+    return pre + cSpan('k', m[1]) + cSpan('eq', m[2]) +
+           (vt ? cSpan(cls, vt) : '') + esc(rest.slice(vt.length)) +
+           (note ? cSpan('c', note) : '');
+  }
+  const a = body.match(/^("(?:[^"\\]|\\.)*")(,?)([\t ]*)$/);
+  if (a) return pre + cSpan('vs', a[1]) + esc(a[2] + a[3]);
+  if (/^\[[\t ]*$|^\][\t ]*$/.test(body)) return pre + cSpan('va', body);
+  return pre + esc(body);
 }
+
+function hlShLine(line) {
+  line = String(line).replace(/\r$/, '');
+  if (!line.trim()) return '';
+  let out = '', i = 0, expectCmd = true;
+  const n = line.length;
+  while (i < n) {
+    const c = line[i];
+    if (c === '#' && (i === 0 || /[\t ]/.test(line[i - 1]))) { out += cSpan('c', line.slice(i)); break; }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < n) {
+        if (c === '"' && line[j] === '\\') { j += 2; continue; }
+        if (line[j] === c) { j++; break; }
+        j++;
+      }
+      out += cSpan('vs', line.slice(i, j)); i = j; expectCmd = false; continue;
+    }
+    const rest = line.slice(i);
+    const vm = /^(\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$])/.exec(rest);
+    if (vm) { out += cSpan('kv', vm[1]); i += vm[1].length; expectCmd = false; continue; }
+    const om = /^(-{1,2}[A-Za-z][A-Za-z0-9-]*)/.exec(rest);
+    if (om) { out += cSpan('kf', om[1]); i += om[1].length; expectCmd = false; continue; }
+    const wm = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest);
+    if (wm) {
+      const w = wm[0];
+      let cls = '';
+      if (w === 'true' || w === 'false') cls = (w === 'true' ? 'vbT' : 'vbF');
+      else if (SH_KWT.has(w)) cls = 'kw';
+      else if (line[i + w.length] === '=') cls = 'kv';
+      else if (expectCmd) cls = 'fn';
+      out += cls ? cSpan(cls, w) : esc(w);
+      i += w.length;
+      expectCmd = (cls === 'kw') ? SH_KCT.has(w) : false;
+      continue;
+    }
+    let j = i;
+    if (c === '|' || c === '&') { j = (line[i + 1] === c) ? i + 2 : i + 1; expectCmd = true; }
+    else if (c === ';') { j = i + 1; expectCmd = true; }
+    else if (c === '(' || c === '{') { j = i + 1; expectCmd = true; }
+    else { j = i + 1; }
+    out += esc(line.slice(i, j));
+    i = j;
+  }
+  return out;
+}
+
+function hlTOML(text) { return codeBlock(text.split('\n'), hlTomlLine); }
+function hlShell(text) { return codeBlock(text.split('\n'), hlShLine); }
 
 /* =====================================================================
    渲染
@@ -2472,7 +2587,14 @@ function renderOutput() {
     const ta = $('editTa');
     if (ta.dataset.tab !== _tab) { ta.value = text; ta.dataset.tab = _tab; }
   } else {
-    $('previewCode').innerHTML = (_tab === 'cfg') ? hlTOML(text) : hlShell(text);
+    const isCfg = (_tab === 'cfg');
+    $('previewCode').innerHTML = isCfg ? hlTOML(text) : hlShell(text);
+    const foot = $('codeFoot');
+    if (foot) {
+      foot.innerHTML = '<span class="lang">' + (isCfg ? 'TOML' : 'Bash') + '</span>' +
+        '<span>' + text.split('\n').length + ' 行</span>' +
+        '<span class="sp">行号仅为显示辅助，复制与下载均为纯文本</span>';
+    }
   }
 }
 
@@ -2640,7 +2762,8 @@ function parseToForm() {
     if (m) addListener(m[1], m[2], m[3].replace(/\/$/, '')); else unknown++;
   });
   refreshListenerSelects();   // 回填后重建协议下拉，并同步「添加监听器」按钮可用状态
-  if ($('f_no_listener')) $('f_no_listener').checked = (lis.length === 0);
+  if ($('f_listen')) $('f_listen').checked = (lis.length > 0);
+  syncListenUI();
   (t.mapped_listeners || []).forEach(u => addMapped(u));
   (t.exit_nodes || []).forEach(u => addExit(u));
   (t.routes || []).forEach(c => addRoute(c));
@@ -2693,6 +2816,13 @@ function syncRelayWlUI() {
 }
 function onRelayWlToggle() { syncRelayWlUI(); formToConfig(); }
 
+/* 监听地址开关：打开＝对外监听（输出 listeners 列表）；关闭＝输出 listeners = []，并置灰列表避免误改 */
+function syncListenUI() {
+  const box = $('lst_listeners');
+  if (box && box.classList) box.classList.toggle('lis-off', !gb('f_listen'));
+}
+function onListenToggle() { syncListenUI(); formToConfig(); }
+
 /* fail2ban：总开关关闭时把参数与 sshd 选项一并置灰；数值仍保留，重开即恢复 */
 const F2B_FIELDS = ['f_f2b_ssh', 'f_f2b_maxretry', 'f_f2b_findtime', 'f_f2b_bantime', 'f_f2b_banaction', 'f_f2b_ignoreip'];
 function syncF2bUI() {
@@ -2716,7 +2846,7 @@ const ALL_TOGGLES = ['f_enc', 'f_enable_ipv6', 'f_no_tun', 'f_smoltcp', 'f_proxy
   'f_disable_udp_hole', 'f_disable_tcp_hole', 'f_disable_sym_hole', 'f_relay_all_peer_rpc', 'f_private_mode',
   'f_disable_upnp', 'f_bind_device', 'f_enable_kcp_proxy', 'f_disable_kcp_input', 'f_disable_relay_kcp',
   'f_enable_relay_foreign_network_kcp', 'f_enable_quic_proxy', 'f_disable_quic_input', 'f_accept_dns',
-  'f_udp_broadcast_relay', 'f_no_listener', 'f_relay_whitelist_on'];
+  'f_udp_broadcast_relay', 'f_relay_whitelist_on'];
 
 function applyPreset(kind) {
   clearRows('lst_listeners'); clearRows('lst_peers'); clearRows('lst_proxies');
@@ -2727,6 +2857,8 @@ function applyPreset(kind) {
     set('f_instance_name', 'relay'); set('f_hostname', 'cloud-relay');
     set('f_dhcp', ''); setChk('f_dhcp', false); set('f_ipv4', '10.144.144.1/24');
     set('f_dev_name', 'easytier');
+    setChk('f_listen', true);
+    addListener('quic', '0.0.0.0', '11012');
     addListener('tcp', '0.0.0.0', '11010');
     addListener('udp', '0.0.0.0', '11010');
     addListener('wg', '0.0.0.0', '11011');
@@ -2738,6 +2870,8 @@ function applyPreset(kind) {
     set('f_instance_name', 'private'); set('f_hostname', 'private-node');
     setChk('f_dhcp', false); set('f_ipv4', '10.144.144.1/24');
     set('f_dev_name', 'easytier');
+    setChk('f_listen', true);
+    addListener('quic', '0.0.0.0', '11012');
     addListener('tcp', '0.0.0.0', '11010');
     addListener('udp', '0.0.0.0', '11010');
     if (!g('f_network_name')) set('f_network_name', 'mynet');
@@ -2745,7 +2879,7 @@ function applyPreset(kind) {
   } else if (kind === 'client') {
     /* 客户端模式：只加入别人的网络，不对外监听，靠 DHCP 拿虚拟 IP，连到对端即可 */
     ALL_TOGGLES.forEach(id => setChk(id, false));
-    setChk('f_enc', true); setChk('f_enable_ipv6', true); setChk('f_no_listener', true);
+    setChk('f_enc', true); setChk('f_enable_ipv6', true); setChk('f_listen', false);
     set('f_instance_name', 'client'); set('f_hostname', 'client');
     setChk('f_dhcp', true); set('f_ipv4', '');
     set('f_dev_name', 'easytier');
@@ -2758,6 +2892,8 @@ function applyPreset(kind) {
     set('f_instance_name', 'forwarder'); set('f_hostname', 'forwarder');
     setChk('f_dhcp', false); set('f_ipv4', '');
     set('f_dev_name', 'easytier');
+    setChk('f_listen', true);
+    addListener('quic', '0.0.0.0', '11012');
     addListener('tcp', '0.0.0.0', '11010');
     addListener('udp', '0.0.0.0', '11010');
     addProxy('192.168.1.0/24');
@@ -2777,6 +2913,8 @@ function applyPreset(kind) {
     setChk('f_f2b_on', false); setChk('f_f2b_ssh', false);
     set('f_f2b_maxretry', '3'); set('f_f2b_findtime', '600'); set('f_f2b_bantime', '3600');
     set('f_f2b_banaction', 'auto'); set('f_f2b_ignoreip', '127.0.0.1/8 ::1');
+    setChk('f_listen', true);
+    addListener('quic', '0.0.0.0', '11012');
     addListener('tcp', '0.0.0.0', '11010');
     addListener('udp', '0.0.0.0', '11010');
   }
@@ -2800,6 +2938,7 @@ function applyPreset(kind) {
   set('f_mtu', gb('f_enc') ? '1360' : '1380');
   syncRelayWlUI();
   syncF2bUI();
+  syncListenUI();
   _edited.cfg = null; _edited.dep = null;
   _mode = 'preview';
   jumpReset();
@@ -2870,14 +3009,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mq.addEventListener) mq.addEventListener('change', applyTheme);
     else if (mq.addListener) mq.addListener(applyTheme);
   }
+  setChk('f_listen', true);
+  addListener('quic', '0.0.0.0', '11012');
   addListener('tcp', '0.0.0.0', '11010');
   addListener('udp', '0.0.0.0', '11010');
   addPeer('tcp://public.easytier.top:11010');
-  setChk('f_no_listener', true);
   set('f_network_name', 'mynet');
   set('f_mtu', gb('f_enc') ? '1360' : '1380');
   syncRelayWlUI();
   syncF2bUI();
+  syncListenUI();
   onVersionChange();
   bindCheckJump();
   bindStatusJump();
