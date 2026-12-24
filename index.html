@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a80f0'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-<title>EasyTier 配置文件生成器</title>
+<title>EasyTier 配置文件生成器 · 离线版</title>
 <style>
 /* ===== Reset & Theme Variables ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -222,6 +222,8 @@ body {
 
 .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 @media(max-width:400px){ .row2 { grid-template-columns:1fr; } }
+.row3 { display:grid; grid-template-columns:92px 1fr 96px; gap:8px; }
+@media(max-width:400px){ .row3 { grid-template-columns:1fr; } }
 
 input[type=text], input[type=number], input[type=password], select {
   width:100%; padding:7px 10px;
@@ -568,6 +570,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
 <header class="hdr">
   <div class="hdr-logo">
     EasyTier 配置文件生成器
+    <span class="ver-badge">离线可用 · v2.6 / v2.7</span>
   </div>
   <div class="hdr-sep"></div>
   <div class="vstat" id="vStat" role="button" tabindex="0" aria-label="配置校验状态，可点击定位到需修改处" title="配置校验状态">
@@ -770,6 +773,8 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           添加监听器<span id="add_listener_note" class="addnote"></span>
         </button>
+        <span class="hint">同一个协议只能添加一条：新增时按 quic → tcp → udp → ws → wg → wss 的顺序，自动从「尚未添加的协议」里挑一个填进去，下拉列表也只列出还没被占用的协议名（quic 排在下拉最前）；六种协议全部添加后，按钮会置灰不可再点。</span>
+        <span class="hint">端口规则：TCP 与 UDP 端口号互不影响，可共用同一个端口（官方默认 tcp 与 udp 都监听 11010）；但同为 TCP 的 tcp/ws/wss、同为 UDP 的 udp/wg/quic 必须各用不同端口，否则会报「地址已被占用」。省端口的常用搭配：tcp 11010 + udp 11010；ws 11011 + wg 11011；wss 11012 + quic 11012。</span>
       </div>
     </div>
 
@@ -1189,6 +1194,102 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
       </div>
     </div>
 
+    <!-- Web 管理端 -->
+    <div class="card" id="cWeb">
+      <div class="card-hdr" onclick="toggleCard('cWeb')">
+        <span class="card-icon">🖥️</span>
+        <span class="card-title">Web 管理端（控制台）</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="sw-block">
+          <div class="sw-row">
+            <div>
+              <div class="tit">接入 Web 控制台（-w / --config-server）</div>
+              <div class="sub">节点交给 Web 控制台管理；启用后启动参数会让 EasyTier 忽略本地 config.toml，网络参数改在控制台里填</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="f_web_on" onchange="onWebToggle()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="fl">控制台类型</label>
+            <select id="f_web_type" onchange="onWebTypeChange()">
+              <option value="official">官方控制台（只填用户名）</option>
+              <option value="self">自建控制台（协议 + 主机 + 端口）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl">用户名</label>
+            <input type="text" id="f_web_user" placeholder="在 Web 控制台注册的用户名" oninput="formToConfig()">
+            <span class="msg" id="m_f_web_user"></span>
+          </div>
+        </div>
+        <div class="row3" id="webSelfRow">
+          <div class="field">
+            <label class="fl">协议</label>
+            <select id="f_web_proto" onchange="formToConfig()">
+              <option value="udp">udp</option>
+              <option value="tcp">tcp</option>
+              <option value="ws">ws</option>
+              <option value="wss">wss</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="fl">主机</label>
+            <input type="text" id="f_web_host" value="127.0.0.1" placeholder="127.0.0.1" oninput="formToConfig()">
+            <span class="msg" id="m_f_web_host"></span>
+          </div>
+          <div class="field">
+            <label class="fl">下发端口</label>
+            <input type="number" id="f_web_port" value="22020" placeholder="22020" oninput="formToConfig()">
+            <span class="msg" id="m_f_web_port"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">machine-id <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_web_machine_id" placeholder="留空 = 用系统 /etc/machine-id" oninput="formToConfig()">
+          <span class="msg" id="m_f_web_machine_id"></span>
+          <span class="hint">控制台靠它识别机器、断线重连后恢复配置；Docker / 克隆镜像里务必手工指定唯一值并保持固定。</span>
+        </div>
+        <div class="sw-block">
+          <div class="sw-row">
+            <div>
+              <div class="tit">同时在本机部署自建 Web 控制台（easytier-web-embed）</div>
+              <div class="sub">生成 easytier-web-embed 的 systemd 服务并放行端口；装好后浏览器打开 http://本机IP:11211 注册账号</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="f_wem_on" onchange="onWebEmbedToggle()"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="row3" id="webEmbedRow">
+          <div class="field">
+            <label class="fl">Web 端口</label>
+            <input type="number" id="f_wem_api" value="11211" placeholder="11211" oninput="formToConfig()">
+            <span class="msg" id="m_f_wem_api"></span>
+          </div>
+          <div class="field">
+            <label class="fl">下发端口</label>
+            <input type="number" id="f_wem_csp" value="22020" placeholder="22020" oninput="formToConfig()">
+            <span class="msg" id="m_f_wem_csp"></span>
+          </div>
+          <div class="field">
+            <label class="fl">下发协议</label>
+            <select id="f_wem_proto" onchange="formToConfig()">
+              <option value="udp">udp</option>
+              <option value="tcp">tcp</option>
+              <option value="ws">ws</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl">api-host <span class="tag opt-t">可选</span></label>
+          <input type="text" id="f_wem_apihost" placeholder="http://127.0.0.1:11211" oninput="formToConfig()">
+          <span class="hint">浏览器访问控制台时用的 API 地址，留空则打开页面后手工填；刷新不出验证码，多半是这项没填对。</span>
+        </div>
+        <span class="hint">依据官方「使用 Web 控制台」文档：easytier-web-embed = Web 前端 + Web API 后端（默认 11211），配置下发端默认 22020/UDP；接入时 easytier-core 用 <code>-w</code> / <code>--config-server</code>。注意一台机器只能有一个 easytier-core 进程被 Web 控制台管理。</span>
+      </div>
+    </div>
+
     <!-- 安全防护 -->
     <div class="card" id="cFail2ban">
       <div class="card-hdr" onclick="toggleCard('cFail2ban')">
@@ -1287,6 +1388,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
     </div>
 
     <div class="editor-wrap" id="modeCheck" style="display:none">
+      <div class="chk-tip">点击带「定位 →」的条目，会自动展开并定位到左侧对应的设置项，改完即回到这里继续对照；也可以直接点页面顶部的校验状态提示，每点一次依次跳到下一处需修改项，跳到末尾会自动循环回第一处。</div>
       <div class="preview-wrap">
         <div class="chk-list" id="checkList"></div>
       </div>
@@ -1555,6 +1657,10 @@ function buildConfig() {
   ln('# 启动： easytier-core -c <本文件>');
   ln('# 自检： easytier-core --check-config --config-file <本文件>');
   ln('# 文档： https://easytier.cn/guide/network/configurations.html');
+  if (gb('f_web_on') && webConfigServer()) {
+    ln('# 注意：本节点启用了 Web 控制台（-w / --config-server），启动后 EasyTier 会忽略本配置文件，');
+    ln('#       网络名 / 密钥 / 监听等请在 Web 控制台里配置；本文件仅供 easytier-core --check-config 自检。');
+  }
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('');
 
@@ -1742,6 +1848,10 @@ function buildDeploy() {
   const fw     = g('f_dep_fw') || 'auto';
   const extra  = g('f_extra_args');
   const proxy  = g('f_dep_ghproxy') || 'https://ghproxy.net/';
+  const webOn  = gb('f_web_on');
+  const webCS  = webConfigServer();
+  const webMid = g('f_web_machine_id');
+  const wemOn  = gb('f_wem_on');
   const toml   = buildConfig();
 
   const ports = [];
@@ -1757,6 +1867,14 @@ function buildDeploy() {
     const raw = g('f_socks5');
     const p = (raw.indexOf(':') >= 0 ? raw.split(':').pop() : raw);
     if (/^\d+$/.test(p) && !ports.some(x => x.p === p && x.pr === 'tcp')) ports.push({ p: p, pr: 'tcp' });
+  }
+  /* 自建 Web 控制台（easytier-web-embed）：Web 前后端走 TCP，配置下发端口按所选协议 */
+  if (wemOn) {
+    const api = g('f_wem_api') || '11211';
+    const csp = g('f_wem_csp') || '22020';
+    const cpr = TRANS_LAYER[g('f_wem_proto') || 'udp'] || 'udp';
+    if (/^\d+$/.test(api) && !ports.some(x => x.p === api && x.pr === 'tcp')) ports.push({ p: api, pr: 'tcp' });
+    if (/^\d+$/.test(csp) && !ports.some(x => x.p === csp && x.pr === cpr)) ports.push({ p: csp, pr: cpr });
   }
 
   const L = [];
@@ -1900,6 +2018,32 @@ function buildDeploy() {
 
   ln('# ── 4/6 注册服务并启动 ───────────────────────────────────────');
   ln('echo "==> 启动 easytier@$INSTANCE"');
+  if (webOn && webCS) {
+    /* 接入 Web 控制台：为该实例写「具体实例单元」，启动参数带 --config-server；
+       具体实例单元优先于官方模板 easytier@.service，只影响本实例，其它实例不受影响 */
+    const aMid = webMid ? ' --machine-id ' + sq(webMid) : '';
+    const aEx  = extra ? ' ' + extra : '';
+    ln('echo "==> 写入带 Web 控制台参数的实例单元 /etc/systemd/system/easytier@$INSTANCE.service"');
+    ln('cat > /etc/systemd/system/easytier@$INSTANCE.service <<' + "'UNIT_I'");
+    ln('[Unit]');
+    ln('Description=EasyTier Service (instance: ' + inst + ')');
+    ln('After=network-online.target');
+    ln('Wants=network-online.target');
+    ln('');
+    ln('[Service]');
+    ln('Type=simple');
+    ln('ExecStart=' + dir + '/easytier-core -c ' + conf + ' --config-server ' + sq(webCS) + aMid + aEx);
+    ln('Restart=always');
+    ln('RestartSec=5');
+    ln('LimitNOFILE=1048576');
+    ln('CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW');
+    ln('AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW');
+    ln('');
+    ln('[Install]');
+    ln('WantedBy=multi-user.target');
+    ln('UNIT_I');
+    ln('systemctl daemon-reload');
+  } else {
   ln('if ! systemctl list-unit-files 2>/dev/null | grep -q "easytier@"; then');
   ln('  echo "==> 未找到 easytier@.service，写入自建模板单元"');
   ln("  cat > /etc/systemd/system/easytier@.service <<'UNIT'");
@@ -1922,9 +2066,71 @@ function buildDeploy() {
   ln('UNIT');
   ln('  systemctl daemon-reload');
   ln('fi');
+  }
   ln('systemctl enable "easytier@$INSTANCE" >/dev/null 2>&1 || true');
   ln('systemctl restart "easytier@$INSTANCE"');
   ln('');
+  if (wemOn) {
+    const api     = g('f_wem_api') || '11211';
+    const csp     = g('f_wem_csp') || '22020';
+    const cproto  = g('f_wem_proto') || 'udp';
+    const apihost = g('f_wem_apihost');
+    ln('# ── 4b/6 自建 Web 控制台（easytier-web-embed） ───────────────');
+    ln('echo "==> 部署自建 Web 控制台 easytier-web-embed"');
+    ln('WEBEMBED="$EASYTIER_DIR/easytier-web-embed"');
+    ln('if [ ! -x "$WEBEMBED" ]; then');
+    ln('  echo "  · 从官方发布包补取 easytier-web-embed"');
+    ln('  if ! command -v unzip >/dev/null 2>&1; then');
+    ln('    if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq unzip');
+    ln('    elif command -v dnf >/dev/null 2>&1; then dnf install -y -q unzip');
+    ln('    elif command -v yum >/dev/null 2>&1; then yum install -y -q unzip');
+    ln('    elif command -v apk >/dev/null 2>&1; then apk add --no-cache unzip; fi');
+    ln('  fi');
+    ln('  _WE_ARCH=""');
+    ln('  case "$(uname -m)" in');
+    ln('    x86_64|amd64) _WE_ARCH=x86_64 ;;');
+    ln('    aarch64|arm64) _WE_ARCH=aarch64 ;;');
+    ln('    armv7l|armv7) _WE_ARCH=armv7 ;;');
+    ln('    mips) _WE_ARCH=mips ;;');
+    ln('    mipsel) _WE_ARCH=mipsel ;;');
+    ln('    riscv64) _WE_ARCH=riscv64 ;;');
+    ln('  esac');
+    ln('  _WE_VER="$(_gh_tag 2>/dev/null || true)"');
+    ln('  [ -n "$_WE_VER" ] || _WE_VER=' + sq(ET_VERSION_FALLBACK));
+    ln('  if [ -n "$_WE_ARCH" ] && _gh "https://github.com/EasyTier/EasyTier/releases/download/${_WE_VER}/easytier-linux-${_WE_ARCH}-${_WE_VER}.zip" /tmp/et-webembed.zip; then');
+    ln('    mkdir -p /tmp/et-webembed && unzip -o -q /tmp/et-webembed.zip -d /tmp/et-webembed');
+    ln('    [ -f /tmp/et-webembed/easytier-web-embed ] && install -m 0755 /tmp/et-webembed/easytier-web-embed "$EASYTIER_DIR/"');
+    ln('    rm -rf /tmp/et-webembed.zip /tmp/et-webembed');
+    ln('  fi');
+    ln('fi');
+    ln('if [ ! -x "$WEBEMBED" ]; then');
+    ln('  echo "  ! 未能获取 easytier-web-embed：请手动把该文件放到 ' + dir + ' 后重跑本脚本"');
+    ln('else');
+    ln('  cat > /etc/systemd/system/easytier-web-embed.service <<' + "'WUNIT'");
+    ln('[Unit]');
+    ln('Description=EasyTier Web Console (easytier-web-embed)');
+    ln('After=network-online.target');
+    ln('Wants=network-online.target');
+    ln('');
+    ln('[Service]');
+    ln('Type=simple');
+    ln('ExecStart=' + dir + '/easytier-web-embed --api-server-port ' + api +
+       ' --config-server-port ' + csp + ' --config-server-protocol ' + cproto +
+       (apihost ? ' --api-host ' + apihost : ''));
+    ln('Restart=always');
+    ln('RestartSec=5');
+    ln('LimitNOFILE=1048576');
+    ln('');
+    ln('[Install]');
+    ln('WantedBy=multi-user.target');
+    ln('WUNIT');
+    ln('  systemctl daemon-reload');
+    ln('  systemctl enable easytier-web-embed >/dev/null 2>&1 || true');
+    ln('  systemctl restart easytier-web-embed');
+    ln('  echo "==> Web 控制台已启动：浏览器打开 http://<本机IP>:' + api + ' 注册账号（旧版本内置 admin / user 默认账户）"');
+    ln('fi');
+    ln('');
+  }
 
   ln('# ── 5/6 防火墙放行 ───────────────────────────────────────────');
   linesFirewall(ln, fw, ports);
@@ -2256,6 +2462,41 @@ function validate() {
   } else if (hasListen) {
     add('warn', '本节点有对外监听端口，公网部署建议开启 fail2ban，自动封禁反复连接失败的扫描 IP（官方「搭建共享节点」文档推荐），能明显降低连接数与负载。',
         'f_f2b_on', 'fail2ban');
+  }
+
+  /* Web 管理端（EasyTier Web 控制台） */
+  const webOn = gb('f_web_on');
+  const wemOn = gb('f_wem_on');
+  if (webOn) {
+    const wu = g('f_web_user');
+    if (!wu) add('err', '启用了 Web 控制台，但没填用户名；请填你在控制台注册（或准备注册）的用户名。', 'f_web_user', '-w / --config-server');
+    else if (/\s/.test(wu)) add('err', 'Web 控制台用户名不能含空格。', 'f_web_user', '-w / --config-server');
+    if ((g('f_web_type') || 'official') === 'self') {
+      const wh = g('f_web_host'), wp = g('f_web_port');
+      if (!wh) add('err', '自建 Web 控制台的主机不能为空（例如 127.0.0.1 或控制台服务器 IP）。', 'f_web_host', '-w / --config-server');
+      if (!/^\d+$/.test(wp) || !portOK(wp)) add('err', '自建 Web 控制台的下发端口非法：' + wp, 'f_web_port', '-w / --config-server');
+      if ((wh === '127.0.0.1' || wh === 'localhost') && !wemOn)
+        add('warn', '控制台地址是 127.0.0.1，但本机没有勾选部署自建控制台，节点将连不上；控制台在别的机器上请改填它的 IP。', 'f_web_host', '-w / --config-server');
+    }
+    const wm = g('f_web_machine_id');
+    if (wm && !/^[0-9a-zA-Z._:-]{6,128}$/.test(wm))
+      add('warn', 'machine-id 建议只用字母、数字与 - _ . :，且全网唯一、固定不变。', 'f_web_machine_id', '--machine-id');
+    add('warn', '启用 Web 控制台后，EasyTier 启动时会忽略本地 config.toml，网络名 / 密钥 / 监听等请在控制台里配置。', 'f_web_on', '-w / --config-server');
+  }
+  if (wemOn) {
+    const api = g('f_wem_api'), csp = g('f_wem_csp');
+    if (!/^\d+$/.test(api) || !portOK(api)) add('err', '自建 Web 控制台的 Web 端口非法：' + api, 'f_wem_api', 'easytier-web-embed');
+    if (!/^\d+$/.test(csp) || !portOK(csp)) add('err', '自建 Web 控制台的下发端口非法：' + csp, 'f_wem_csp', 'easytier-web-embed');
+    if (/^\d+$/.test(api) && api === csp) add('warn', 'Web 端口与下发端口相同：一般可以（不同协议栈），但分开更清晰。', 'f_wem_api', 'easytier-web-embed');
+    const cpr = TRANS_LAYER[g('f_wem_proto') || 'udp'] || 'udp';
+    const clash = (gb('f_listen') && /^\d+$/.test(csp)) ? st.listeners.filter(u => {
+      const m = u.match(RE_URI);
+      return m && m[3] === csp && TRANS_LAYER[m[1]] === cpr;
+    }) : [];
+    if (clash.length)
+      add('err', '自建控制台的下发端口 ' + csp + '/' + cpr + ' 与监听器 ' + clash[0] + ' 同属一层，会「地址已被占用」，请改端口。', 'f_wem_csp', 'easytier-web-embed');
+    if (!webOn)
+      add('warn', '只部署自建控制台、本节点不接入：脚本会启动 easytier-web-embed，但不会给 easytier-core 传 -w；需要接入请同时打开上面的开关。', 'f_wem_on', 'easytier-web-embed');
   }
 
   const errs = items.filter(x => x.lvl === 'err').length;
@@ -2827,6 +3068,49 @@ function syncF2bUI() {
 }
 function onF2bToggle() { syncF2bUI(); formToConfig(); }
 
+/* =====================================================================
+   Web 管理端（控制台）
+   - 接入：easytier-core -w / --config-server <用户名 或 协议://主机:端口/用户名>
+     只给用户名 = 用官方服务器；给完整地址 = 用自建控制台
+   - 启用后 EasyTier 会忽略本地 config.toml，网络参数由控制台下发（官方 issue #1268 已确认）
+   - 自建控制台 = easytier-web-embed（Web 前端 + API 后端默认 11211，配置下发端默认 22020）
+===================================================================== */
+function webConfigServer() {
+  if (!gb('f_web_on')) return '';
+  const user = g('f_web_user');
+  if ((g('f_web_type') || 'official') === 'official') return user;
+  const proto = g('f_web_proto') || 'udp';
+  const host  = g('f_web_host') || '127.0.0.1';
+  const port  = g('f_web_port') || '22020';
+  return proto + '://' + host + ':' + port + (user ? '/' + user : '');
+}
+function setDisabled(id, dis) { const e = $(id); if (e) e.disabled = !!dis; }
+/* 总开关关闭时把下方参数置灰；控制台类型为「官方」时自建地址一并置灰 */
+function syncWebUI() {
+  const on   = gb('f_web_on');
+  const self = (g('f_web_type') || 'official') === 'self';
+  setDisabled('f_web_type', !on);
+  setDisabled('f_web_user', !on);
+  setDisabled('f_web_machine_id', !on);
+  setDisabled('f_web_proto', !on || !self);
+  setDisabled('f_web_host', !on || !self);
+  setDisabled('f_web_port', !on || !self);
+  const wem = gb('f_wem_on');
+  setDisabled('f_wem_api', !wem);
+  setDisabled('f_wem_csp', !wem);
+  setDisabled('f_wem_proto', !wem);
+  setDisabled('f_wem_apihost', !wem);
+}
+function onWebToggle()      { syncWebUI(); formToConfig(); }
+function onWebTypeChange()  { syncWebUI(); formToConfig(); }
+function onWebEmbedToggle() { syncWebUI(); formToConfig(); }
+function resetWebFields() {
+  set('f_web_type', 'official'); set('f_web_user', '');
+  set('f_web_proto', 'udp'); set('f_web_host', '127.0.0.1'); set('f_web_port', '22020');
+  set('f_web_machine_id', '');
+  set('f_wem_api', '11211'); set('f_wem_csp', '22020'); set('f_wem_proto', 'udp'); set('f_wem_apihost', '');
+}
+
 /* 快速预设高亮：标记当前选中的预设 */
 function markPreset(kind) {
   if (!document.querySelectorAll) return;
@@ -2842,7 +3126,7 @@ const ALL_TOGGLES = ['f_enc', 'f_enable_ipv6', 'f_no_tun', 'f_smoltcp', 'f_proxy
   'f_disable_udp_hole', 'f_disable_tcp_hole', 'f_disable_sym_hole', 'f_relay_all_peer_rpc', 'f_private_mode',
   'f_disable_upnp', 'f_bind_device', 'f_enable_kcp_proxy', 'f_disable_kcp_input', 'f_disable_relay_kcp',
   'f_enable_relay_foreign_network_kcp', 'f_enable_quic_proxy', 'f_disable_quic_input', 'f_accept_dns',
-  'f_udp_broadcast_relay', 'f_relay_whitelist_on'];
+  'f_udp_broadcast_relay', 'f_relay_whitelist_on', 'f_web_on', 'f_wem_on'];
 
 function applyPreset(kind) {
   clearRows('lst_listeners'); clearRows('lst_peers'); clearRows('lst_proxies');
@@ -2906,6 +3190,7 @@ function applyPreset(kind) {
     set('f_rpc_portal', '127.0.0.1:15888');
     set('f_rpc_whitelist', '127.0.0.1,127.0.0.0/8,::1/128');
     set('f_compression', 'None'); set('f_default_protocol', ''); set('f_tld_dns_zone', '');
+    resetWebFields();
     setChk('f_f2b_on', false); setChk('f_f2b_ssh', false);
     set('f_f2b_maxretry', '3'); set('f_f2b_findtime', '600'); set('f_f2b_bantime', '3600');
     set('f_f2b_banaction', 'auto'); set('f_f2b_ignoreip', '127.0.0.1/8 ::1');
@@ -2935,6 +3220,7 @@ function applyPreset(kind) {
   syncRelayWlUI();
   syncF2bUI();
   syncListenUI();
+  syncWebUI();
   _edited.cfg = null; _edited.dep = null;
   _mode = 'preview';
   jumpReset();
@@ -3015,6 +3301,7 @@ document.addEventListener('DOMContentLoaded', () => {
   syncRelayWlUI();
   syncF2bUI();
   syncListenUI();
+  syncWebUI();
   onVersionChange();
   bindCheckJump();
   bindStatusJump();
