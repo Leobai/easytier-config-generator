@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a80f0'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-<title>EasyTier 配置文件生成器</title>
+<title>EasyTier 配置文件生成器 · 离线版</title>
 <style>
 /* ===== Reset & Theme Variables ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -535,6 +535,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
 <header class="hdr">
   <div class="hdr-logo">
     EasyTier 配置文件生成器
+    <span class="ver-badge">离线可用 · v2.6 / v2.7</span>
   </div>
   <div class="hdr-sep"></div>
   <div class="vstat" id="vStat" role="button" tabindex="0" aria-label="配置校验状态，可点击定位到需修改处" title="配置校验状态">
@@ -687,7 +688,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
         </div>
         <div class="sw-block">
           <div class="sw-row">
-            <div><div class="tit">加密传输（enable_encryption）</div><div class="sub">关闭后流量不加密，仅调试用</div></div>
+            <div><div class="tit">加密传输（enable_encryption）</div><div class="sub">关闭后流量不加密，仅调试用；开关状态都会写入配置</div></div>
             <label class="sw"><input type="checkbox" id="f_enc" checked onchange="onEncChange()"><span class="track"></span></label>
           </div>
           <div class="sw-row">
@@ -708,7 +709,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           </div>
           <div class="sw-row">
             <div><div class="tit">多线程（multi_thread）</div><div class="sub">高带宽场景可开启</div></div>
-            <label class="sw"><input type="checkbox" id="f_multi_thread" onchange="formToConfig()"><span class="track"></span></label>
+            <label class="sw"><input type="checkbox" id="f_multi_thread" checked onchange="formToConfig()"><span class="track"></span></label>
           </div>
         </div>
         <div class="field">
@@ -737,6 +738,8 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5v10M1.5 6.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           添加监听器<span id="add_listener_note" class="addnote"></span>
         </button>
+        <span class="hint">同一个协议只能添加一条：新增时按 quic → tcp → udp → ws → wg → wss 的顺序，自动从「尚未添加的协议」里挑一个填进去，下拉列表也只列出还没被占用的协议名（quic 排在下拉最前）；六种协议全部添加后，按钮会置灰不可再点。</span>
+        <span class="hint">端口规则：TCP 与 UDP 端口号互不影响，可共用同一个端口（官方默认 tcp 与 udp 都监听 11010）；但同为 TCP 的 tcp/ws/wss、同为 UDP 的 udp/wg/quic 必须各用不同端口，否则会报「地址已被占用」。省端口的常用搭配：tcp 11010 + udp 11010；ws 11011 + wg 11011；wss 11012 + quic 11012。</span>
       </div>
     </div>
 
@@ -880,17 +883,19 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
             <span class="hint">填端口或 <code>0.0.0.0:1080</code>；留空关闭。</span>
           </div>
           <div class="field">
-            <label class="fl">压缩算法 compression <span class="tag opt-t">可选</span></label>
+            <label class="fl">压缩算法 data_compress_algo <span class="tag opt-t">可选</span></label>
             <select id="f_compression" onchange="formToConfig()">
-              <option value="none">none（默认）</option>
-              <option value="zstd">zstd</option>
+              <option value="None">none（官方默认值）</option>
+              <option value="Zstd">zstd</option>
+              <option value="Lzo">lzo</option>
             </select>
+            <span class="hint">官方字段名为 <code>data_compress_algo</code>，取值 None / Zstd / Lzo。</span>
           </div>
         </div>
         <div class="sw-block">
           <div class="sw-row">
             <div><div class="tit">绑定物理网卡（bind_device）</div><div class="sub">避免多出口路由回环问题</div></div>
-            <label class="sw"><input type="checkbox" id="f_bind_device" onchange="formToConfig()"><span class="track"></span></label>
+            <label class="sw"><input type="checkbox" id="f_bind_device" checked onchange="formToConfig()"><span class="track"></span></label>
           </div>
           <div class="sw-row">
             <div><div class="tit">KCP 代理 TCP（enable_kcp_proxy）</div><div class="sub">UDP 丢包网络下提升延迟与吞吐</div></div>
@@ -1002,15 +1007,9 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <span class="msg" id="m_f_relay_network_whitelist"></span>
           <span class="hint" id="hRelayWl">支持通配符，多个网络名用英文空格分隔，如 <code>ab* abc</code>；<code>*</code> 表示所有网络。打开开关却留空＝不再为任何其他网络转发流量，只帮它们建立 P2P 连接（适合只做打洞辅助的公网节点，通常再开启「转发所有对端 RPC」）。</span>
         </div>
-        <div class="row2">
-          <div class="field">
-            <label class="fl">外部网络白名单 foreign_network_whitelist <span class="tag opt-t">可选</span></label>
-            <input type="text" id="f_foreign_network_whitelist" placeholder="*" oninput="formToConfig()">
-          </div>
-          <div class="field">
-            <label class="fl">外部中继限速（字节/秒） <span class="tag opt-t">可选</span></label>
-            <input type="number" id="f_foreign_relay_bps_limit" placeholder="留空 = 不限速" oninput="formToConfig()">
-          </div>
+        <div class="field">
+          <label class="fl">外部中继限速（字节/秒） <span class="tag opt-t">可选</span></label>
+          <input type="number" id="f_foreign_relay_bps_limit" placeholder="留空 = 不限速" oninput="formToConfig()">
         </div>
       </div>
     </div>
@@ -1027,10 +1026,6 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <div class="sw-row">
             <div><div class="tit">Magic DNS（accept_dns）</div><div class="sub">可用 &lt;主机名&gt;.et.net 访问节点，会改动系统 DNS</div></div>
             <label class="sw"><input type="checkbox" id="f_accept_dns" onchange="formToConfig()"><span class="track"></span></label>
-          </div>
-          <div class="sw-row">
-            <div><div class="tit">手动维护路由表（manual_routes）</div><div class="sub">不自动添加其他节点子网代理路由，需自行配置</div></div>
-            <label class="sw"><input type="checkbox" id="f_manual_routes" onchange="formToConfig()"><span class="track"></span></label>
           </div>
           <div class="sw-row">
             <div><div class="tit">UDP 广播中继（enable_udp_broadcast_relay）</div><div class="sub">仅 Windows 生效，Linux 服务器无需开启</div></div>
@@ -1137,6 +1132,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
           <div class="field">
             <label class="fl">GitHub 加速前缀</label>
             <input type="text" id="f_dep_ghproxy" value="https://ghproxy.net/" oninput="formToConfig()">
+            <span class="hint">下载始终先直连 GitHub；直连失败才用此前缀，再失败自动取 git.mxg.pub 的加速列表逐个重试。留空则只走列表。</span>
           </div>
           <div class="field">
             <label class="fl">配置文件保存路径</label>
@@ -1260,6 +1256,7 @@ input:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
     </div>
 
     <div class="editor-wrap" id="modeCheck" style="display:none">
+      <div class="chk-tip">点击带「定位 →」的条目，会自动展开并定位到左侧对应的设置项，改完即回到这里继续对照；也可以直接点页面顶部的校验状态提示，每点一次依次跳到下一处需修改项，跳到末尾会自动循环回第一处。</div>
       <div class="preview-wrap">
         <div class="chk-list" id="checkList"></div>
       </div>
@@ -1524,7 +1521,7 @@ function buildConfig() {
 
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('# EasyTier 配置文件（config.toml）');
-  ln('# 由「EasyTier 配置文件生成器」字段取自官方文档与官方默认配置');
+  ln('# 由「EasyTier 配置文件生成器」离线生成，字段取自官方文档与官方默认配置');
   ln('# 启动： easytier-core -c <本文件>');
   ln('# 自检： easytier-core --check-config --config-file <本文件>');
   ln('# 文档： https://easytier.cn/guide/network/configurations.html');
@@ -1585,63 +1582,66 @@ function buildConfig() {
     ln('');
   }
 
-  /* ---- [flags] ---- */
+  /* ---- [flags] ----
+     布尔开关一律显式写出 true / false，与左侧开关一一对应。
+     EasyTier 按“字段是否出现”解析配置，显式写出的值会被原样保留；
+     官方自带的 dump 与配置助手则相反，会省略等于默认值的项，两种写法都合法。
+     注意：键名必须与官方 flags 定义一致，写错名字 EasyTier 会拒绝启动。
+     非布尔项（字符串、数字、枚举）仍只在偏离官方默认值时写出。 */
   const F = [];
   const lnF = (k, v, note) => F.push(k + ' = ' + v + (note ? '        # ' + note : ''));
+  const lnB = (k, id, note) => lnF(k, gb(id) ? 'true' : 'false', note);
 
-  if (!gb('f_enc')) lnF('enable_encryption', 'false', '关闭加密，仅调试用');
-  if (!gb('f_enable_ipv6')) lnF('enable_ipv6', 'false', '不再自动监听 IPv6');
+  /* 布尔开关。官方默认为 true 的四项：enable_encryption / enable_ipv6 / multi_thread / bind_device，
+     界面上这四项的默认状态也已与之对齐 */
+  lnB('enable_encryption', 'f_enc', '关闭后流量不加密，仅调试用');
+  lnB('enable_ipv6', 'f_enable_ipv6', '关闭后不再自动监听 IPv6');
+  lnB('latency_first', 'f_latency_first');
+  lnB('enable_exit_node', 'f_enable_exit_node', '本节点作为出口节点');
+  lnB('no_tun', 'f_no_tun', '不创建 TUN 网卡');
+  lnB('use_smoltcp', 'f_smoltcp', '用户态协议栈');
+  lnB('multi_thread', 'f_multi_thread');
+  lnB('bind_device', 'f_bind_device');
+  lnB('proxy_forward_by_system', 'f_proxy_forward');
+  lnB('disable_p2p', 'f_disable_p2p');
+  lnB('p2p_only', 'f_p2p_only');
+  lnB('need_p2p', 'f_need_p2p');
+  lnB('lazy_p2p', 'f_lazy_p2p');
+  lnB('disable_udp_hole_punching', 'f_disable_udp_hole');
+  lnB('disable_tcp_hole_punching', 'f_disable_tcp_hole');
+  lnB('disable_sym_hole_punching', 'f_disable_sym_hole');
+  lnB('relay_all_peer_rpc', 'f_relay_all_peer_rpc');
+  lnB('private_mode', 'f_private_mode', '拒绝异网节点握手与中继');
+  lnB('disable_upnp', 'f_disable_upnp');
+  lnB('enable_kcp_proxy', 'f_enable_kcp_proxy');
+  lnB('disable_kcp_input', 'f_disable_kcp_input');
+  lnB('disable_relay_kcp', 'f_disable_relay_kcp');
+  lnB('enable_relay_foreign_network_kcp', 'f_enable_relay_foreign_network_kcp');
+  lnB('enable_quic_proxy', 'f_enable_quic_proxy');
+  lnB('disable_quic_input', 'f_disable_quic_input');
+  lnB('accept_dns', 'f_accept_dns', 'Magic DNS');
+  lnB('enable_udp_broadcast_relay', 'f_udp_broadcast_relay', '仅 Windows 生效');
+
+  /* 非布尔项：官方默认值 default_protocol=tcp、dev_name=""、mtu=1380、multi_thread_count=2、
+     data_compress_algo=None、relay_network_whitelist="*"，与默认相同则省略 */
   if (g('f_default_protocol')) lnF('default_protocol', tomlStr(g('f_default_protocol')));
   if (g('f_dev_name')) lnF('dev_name', tomlStr(g('f_dev_name')), 'TUN 网卡名');
   if (g('f_mtu')) lnF('mtu', g('f_mtu'));
-  if (gb('f_multi_thread')) lnF('multi_thread', 'true');
   if (g('f_multi_thread_count')) lnF('multi_thread_count', g('f_multi_thread_count'));
-  if (gb('f_smoltcp')) lnF('use_smoltcp', 'true', '用户态协议栈');
-  if (gb('f_no_tun')) lnF('no_tun', 'true', '不创建 TUN 网卡');
-  if (gb('f_proxy_forward')) lnF('proxy_forward_by_system', 'true');
-  if (gb('f_bind_device')) lnF('bind_device', 'true');
   const comp = g('f_compression');
-  if (comp && comp !== 'none') lnF('compression', tomlStr(comp));
-
-  if (gb('f_latency_first')) lnF('latency_first', 'true');
-  if (gb('f_enable_exit_node')) lnF('enable_exit_node', 'true', '本节点作为出口节点');
-  if (gb('f_disable_p2p')) lnF('disable_p2p', 'true');
-  if (gb('f_p2p_only')) lnF('p2p_only', 'true');
-  if (gb('f_need_p2p')) lnF('need_p2p', 'true');
-  if (gb('f_lazy_p2p')) lnF('lazy_p2p', 'true');
-  if (gb('f_disable_udp_hole')) lnF('disable_udp_hole_punching', 'true');
-  if (gb('f_disable_tcp_hole')) lnF('disable_tcp_hole_punching', 'true');
-  if (gb('f_disable_sym_hole')) lnF('disable_sym_hole_punching', 'true');
-  if (gb('f_relay_all_peer_rpc')) lnF('relay_all_peer_rpc', 'true');
-  if (gb('f_private_mode')) lnF('private_mode', 'true', '拒绝异网节点握手与中继');
-  if (gb('f_disable_upnp')) lnF('disable_upnp', 'true');
-  if (g('f_foreign_network_whitelist') && g('f_foreign_network_whitelist') !== '*')
-    lnF('foreign_network_whitelist', tomlStr(g('f_foreign_network_whitelist')));
+  if (comp === 'Zstd') lnF('data_compress_algo', tomlStr('Zstd'));
+  else if (comp === 'Lzo') lnF('data_compress_algo', tomlStr('Lzo'));
   if (gb('f_relay_whitelist_on')) lnF('relay_network_whitelist', tomlStr(g('f_relay_network_whitelist') || ''),
     g('f_relay_network_whitelist') ? '只为此白名单内的网络转发' : '白名单为空：不转发其他网络，仅辅助打洞');
   if (g('f_foreign_relay_bps_limit')) lnF('foreign_relay_bps_limit', g('f_foreign_relay_bps_limit'));
-
-  if (gb('f_enable_kcp_proxy')) lnF('enable_kcp_proxy', 'true');
-  if (gb('f_disable_kcp_input')) lnF('disable_kcp_input', 'true');
-  if (gb('f_disable_relay_kcp')) lnF('disable_relay_kcp', 'true');
-  if (gb('f_enable_relay_foreign_network_kcp')) lnF('enable_relay_foreign_network_kcp', 'true');
-  if (gb('f_enable_quic_proxy')) lnF('enable_quic_proxy', 'true');
-  if (gb('f_disable_quic_input')) lnF('disable_quic_input', 'true');
   if (g('f_quic_listen_port')) lnF('quic_listen_port', g('f_quic_listen_port'));
-
-  if (gb('f_accept_dns')) lnF('accept_dns', 'true', 'Magic DNS');
   if (g('f_tld_dns_zone')) lnF('tld_dns_zone', tomlStr(g('f_tld_dns_zone')));
-  if (gb('f_manual_routes')) lnF('manual_routes', 'true', '不自动写入系统路由表');
-  if (gb('f_udp_broadcast_relay')) lnF('enable_udp_broadcast_relay', 'true', '仅 Windows 生效');
 
   ln('[flags]');
-  if (F.length) {
-    F.forEach(x => ln(x));
-    ln('# 以上为显式设置项，其余选项沿用官方默认值（enable_encryption = true，默认 MTU：加密 1360 / 不加密 1380）');
-  } else {
-    ln('# 未启用任何高级开关，全部沿用官方默认值：');
-    ln('# enable_encryption = true（加密，默认 MTU 1360）、enable_ipv6 = true、P2P 打洞开启');
-  }
+  F.forEach(x => ln(x));
+  ln('# 以上布尔开关均显式写出 true/false，与左侧开关状态一致；');
+  ln('# 非布尔项（default_protocol / mtu / relay_network_whitelist 等）等于官方默认值时省略。');
+  ln('# 官方默认：enable_encryption、enable_ipv6、multi_thread、bind_device = true；mtu = 1380（加密时按 1360 处理）；relay_network_whitelist = "*"。');
   ln('');
   ln('# ── 概览 ──');
   ln('# 角色：' + (st.listeners.length && !noLis ? '服务端 / 中继' : '客户端') +
@@ -1735,7 +1735,7 @@ function buildDeploy() {
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('# EasyTier 一键部署脚本（Linux 服务器）');
   ln('# 实例名：' + inst + '   配置文件：' + conf);
-  ln('# 由「EasyTier 配置文件生成器」');
+  ln('# 由「EasyTier 配置文件生成器」离线生成');
   ln('# ═══════════════════════════════════════════════════════════════');
   ln('set -e');
   ln('');
@@ -2570,10 +2570,9 @@ const FLAGMAP = [
   ['multi_thread_count', 'f_multi_thread_count', 'text'],
   ['quic_listen_port', 'f_quic_listen_port', 'text'],
   ['foreign_relay_bps_limit', 'f_foreign_relay_bps_limit', 'text'],
-  ['compression', 'f_compression', 'text'],
+  ['data_compress_algo', 'f_compression', 'text'],
   ['tld_dns_zone', 'f_tld_dns_zone', 'text'],
   ['relay_network_whitelist', 'f_relay_network_whitelist', 'text'],
-  ['foreign_network_whitelist', 'f_foreign_network_whitelist', 'text'],
   ['enable_encryption', 'f_enc', 'boolInv'],
   ['enable_ipv6', 'f_enable_ipv6', 'boolInv'],
   ['no_tun', 'f_no_tun', 'bool'],
@@ -2594,7 +2593,6 @@ const FLAGMAP = [
   ['private_mode', 'f_private_mode', 'bool'],
   ['disable_upnp', 'f_disable_upnp', 'bool'],
   ['accept_dns', 'f_accept_dns', 'bool'],
-  ['manual_routes', 'f_manual_routes', 'bool'],
   ['enable_udp_broadcast_relay', 'f_udp_broadcast_relay', 'bool'],
   ['enable_kcp_proxy', 'f_enable_kcp_proxy', 'bool'],
   ['disable_kcp_input', 'f_disable_kcp_input', 'bool'],
@@ -2718,7 +2716,7 @@ const ALL_TOGGLES = ['f_enc', 'f_enable_ipv6', 'f_no_tun', 'f_smoltcp', 'f_proxy
   'f_disable_udp_hole', 'f_disable_tcp_hole', 'f_disable_sym_hole', 'f_relay_all_peer_rpc', 'f_private_mode',
   'f_disable_upnp', 'f_bind_device', 'f_enable_kcp_proxy', 'f_disable_kcp_input', 'f_disable_relay_kcp',
   'f_enable_relay_foreign_network_kcp', 'f_enable_quic_proxy', 'f_disable_quic_input', 'f_accept_dns',
-  'f_manual_routes', 'f_udp_broadcast_relay', 'f_no_listener', 'f_relay_whitelist_on'];
+  'f_udp_broadcast_relay', 'f_no_listener', 'f_relay_whitelist_on'];
 
 function applyPreset(kind) {
   clearRows('lst_listeners'); clearRows('lst_peers'); clearRows('lst_proxies');
@@ -2769,19 +2767,21 @@ function applyPreset(kind) {
     setChk('f_enc', true); setChk('f_enable_ipv6', true);
     ['f_instance_name', 'f_instance_id', 'f_hostname', 'f_ipv4', 'f_ipv6', 'f_dev_name', 'f_mtu',
      'f_network_name', 'f_network_secret', 'f_socks5', 'f_vpn_cidr', 'f_vpn_wg', 'f_udp_whitelist',
-     'f_tcp_whitelist', 'f_relay_network_whitelist', 'f_foreign_network_whitelist',
+     'f_tcp_whitelist', 'f_relay_network_whitelist',
      'f_multi_thread_count', 'f_quic_listen_port', 'f_foreign_relay_bps_limit'].forEach(id => set(id, ''));
     set('f_instance_name', 'default');
     setChk('f_dhcp', true);
     set('f_rpc_portal', '127.0.0.1:15888');
     set('f_rpc_whitelist', '127.0.0.1,127.0.0.0/8,::1/128');
-    set('f_compression', 'none'); set('f_default_protocol', ''); set('f_tld_dns_zone', '');
+    set('f_compression', 'None'); set('f_default_protocol', ''); set('f_tld_dns_zone', '');
     setChk('f_f2b_on', false); setChk('f_f2b_ssh', false);
     set('f_f2b_maxretry', '3'); set('f_f2b_findtime', '600'); set('f_f2b_bantime', '3600');
     set('f_f2b_banaction', 'auto'); set('f_f2b_ignoreip', '127.0.0.1/8 ::1');
     addListener('tcp', '0.0.0.0', '11010');
     addListener('udp', '0.0.0.0', '11010');
   }
+  /* 官方默认为 true 的布尔开关：配置里已显式写出，界面状态必须与之一致，否则会被写成 false */
+  setChk('f_multi_thread', true); setChk('f_bind_device', true);
   /* 公网中继：不写 relay_network_whitelist，保持官方默认——任何网络都能借本节点转发 */
   if (kind === 'relay') {
     setChk('f_relay_whitelist_on', false);
